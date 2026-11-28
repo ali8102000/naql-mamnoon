@@ -247,6 +247,7 @@ export default function RequestDetail() {
   const [myLargeOffer, setMyLargeOffer] = useState<any>(null);
   const [largeOfferPrice, setLargeOfferPrice] = useState("60000");
   const [largeOfferMessage, setLargeOfferMessage] = useState("");
+  const [largeOfferEditorOpen, setLargeOfferEditorOpen] = useState(false);
   const [largeOfferBusy, setLargeOfferBusy] = useState(false);
   const [acceptingLargeOffer, setAcceptingLargeOffer] = useState<string | null>(null);
   const [acceptingLargeRequest, setAcceptingLargeRequest] = useState(false);
@@ -2102,32 +2103,35 @@ export default function RequestDetail() {
             {myLargeOffer?.proposed_price ? (
               <Text style={styles.largeOffersEmpty}>عرضك الحالي: {Number(myLargeOffer.proposed_price).toLocaleString("en")} د.ع — تگدر تعدله وترسله من جديد.</Text>
             ) : null}
-            <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "900", textAlign: "right", marginTop: 5 }}>أجرتك المقترحة (دينار عراقي)</Text>
-            <Text style={{ color: palette.brand, fontSize: 23, fontWeight: "900", textAlign: "center", marginTop: 6 }}>{Number(largeOfferPrice).toLocaleString("en")} د.ع</Text>
-            <TouchableOpacity onPress={() => setLargeOfferPrice(String(Math.min(500000, Number(largeOfferPrice || 60000) + 5000)))} disabled={largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000} style={{ marginTop: 9, borderRadius: 12, paddingVertical: 12, alignItems: "center", backgroundColor: palette.gold, opacity: largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000 ? 0.5 : 1 }}>
-              <Text style={{ color: palette.brandDeep, fontWeight: "900", fontSize: 15 }}>＋ زيادة 5,000 دينار</Text>
-            </TouchableOpacity>
-            <Text style={{ color: palette.muted, fontSize: 10, textAlign: "right", marginTop: 5 }}>
-              ماكو كتابة ولا اختصارات؛ كل ضغطة على الزائد ترفع أجرتك 5,000 دينار. الحد الأعلى 500,000.
-            </Text>
-            <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "900", textAlign: "right", marginTop: 12 }}>ملاحظة للزبون (اختياري)</Text>
-            <TextInput
-              style={[styles.largeOfferInput, { minHeight: 76, textAlignVertical: "top" }]}
-              value={largeOfferMessage}
-              onChangeText={setLargeOfferMessage}
-              placeholder="مثلاً: أگدر أوصل خلال نصف ساعة"
-              placeholderTextColor="#94a3b8"
-              multiline
-              editable={!largeOfferBusy && !acceptingLargeRequest}
-            />
+            {largeOfferEditorOpen ? (
+              <>
+                <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "900", textAlign: "right", marginTop: 5 }}>أجرتك المقترحة (دينار عراقي)</Text>
+                <Text style={{ color: palette.brand, fontSize: 23, fontWeight: "900", textAlign: "center", marginTop: 6 }}>{Number(largeOfferPrice).toLocaleString("en")} د.ع</Text>
+                <TouchableOpacity onPress={() => setLargeOfferPrice(String(Math.min(500000, Number(largeOfferPrice || 60000) + 5000)))} disabled={largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000} style={{ marginTop: 9, borderRadius: 12, paddingVertical: 12, alignItems: "center", backgroundColor: palette.gold, opacity: largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000 ? 0.5 : 1 }}>
+                  <Text style={{ color: palette.brandDeep, fontWeight: "900", fontSize: 15 }}>＋ زيادة 5,000 دينار</Text>
+                </TouchableOpacity>
+                <Text style={{ color: palette.muted, fontSize: 10, textAlign: "right", marginTop: 5 }}>
+                  ماكو كتابة ولا اختصارات؛ كل ضغطة على الزائد ترفع أجرتك 5,000 دينار. الحد الأعلى 500,000.
+                </Text>
+                <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "900", textAlign: "right", marginTop: 12 }}>ملاحظة للزبون (اختياري)</Text>
+                <TextInput
+                  style={[styles.largeOfferInput, { minHeight: 76, textAlignVertical: "top" }]}
+                  value={largeOfferMessage}
+                  onChangeText={setLargeOfferMessage}
+                  placeholder="مثلاً: أگدر أوصل خلال نصف ساعة"
+                  placeholderTextColor="#94a3b8"
+                  multiline
+                  editable={!largeOfferBusy && !acceptingLargeRequest}
+                />
+              </>
+            ) : null}
             <TouchableOpacity
               style={[styles.largeOfferAccept, { opacity: largeOfferBusy || acceptingLargeRequest ? 0.55 : 1 }]}
               disabled={largeOfferBusy || acceptingLargeRequest}
-              onPress={sendLargeVehicleOffer}
+              onPress={() => largeOfferEditorOpen ? void sendLargeVehicleOffer() : setLargeOfferEditorOpen(true)}
             >
-              <Text style={styles.largeOfferAcceptText}>{largeOfferBusy ? "جارٍ إرسال العرض..." : myLargeOffer?.proposed_price ? "تحديث وإرسال العرض" : "إرسال عرض السعر للزبون"}</Text>
-            </TouchableOpacity>
-          </View>
+              <Text style={styles.largeOfferAcceptText}>{largeOfferBusy ? "جارٍ إرسال العرض..." : largeOfferEditorOpen ? "تأكيد وإرسال العرض" : myLargeOffer?.proposed_price ? "تعديل وإرسال عرضك" : "إرسال عرض السعر للزبون"}</Text>
+            </TouchableOpacity>          </View>
         )}
         {!acceptedMapMode && isActive &&
           (request.pickup_lat != null && request.pickup_lng != null || myLocation != null || otherLocation != null) && (
