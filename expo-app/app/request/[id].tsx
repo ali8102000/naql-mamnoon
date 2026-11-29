@@ -586,8 +586,9 @@ export default function RequestDetail() {
           .eq("provider_id", user?.id)
           .maybeSingle();
         setMyLargeOffer(ownOffer ?? null);
-        if (ownOffer?.proposed_price && Number(ownOffer.proposed_price) % 5000 === 0 && Number(ownOffer.proposed_price) <= 500000) setLargeOfferPrice(String(ownOffer.proposed_price));
-         else setLargeOfferPrice(String(Math.max(0, Number(data.customer_price ?? 0) || 0)));
+        // The dispatch row may already contain a suggested/default proposed_price.
+        // Always seed a fresh offer from the customer's entered amount, not that dispatch value.
+        setLargeOfferPrice(String(Math.max(0, Number(data.customer_price ?? 0) || 0)));
         if (ownOffer?.offer_message) setLargeOfferMessage(ownOffer.offer_message);
       }
     } else {
