@@ -53,6 +53,15 @@ import { palette, radius } from "@/styles/theme";
 import { callMamnoonMapsApi } from "@/lib/maps-api";
 import { callMamnoonPhone } from "@/lib/contact-actions";
 
+function getCustomerBudget(request: { customer_price?: number | null; customer_payable?: number | null; price_estimate?: number | null } | null | undefined) {
+  for (const value of [request?.customer_price, request?.customer_payable, request?.price_estimate]) {
+    if (value === null || value === undefined) continue;
+    const amount = Number(value);
+    if (Number.isFinite(amount) && amount > 0) return Math.floor(amount);
+  }
+  return 0;
+}
+
 const QUICK_REPLIES_CUSTOMER = ["وصلت!", "كم دقيقة؟", "أين أنت؟", "شكراً جزيلاً", "هل أنت قريب؟"];
 function normalizeCashDigits(value: string) {
   return value
@@ -248,6 +257,7 @@ export default function RequestDetail() {
   const [largeOfferPrice, setLargeOfferPrice] = useState("0");
   const [largeOfferMessage, setLargeOfferMessage] = useState("");
   const [largeOfferEditorOpen, setLargeOfferEditorOpen] = useState(false);
+  const offerBudgetRequestIdRef = useRef<string | null>(null);
   const [largeOfferBusy, setLargeOfferBusy] = useState(false);
   const [acceptingLargeOffer, setAcceptingLargeOffer] = useState<string | null>(null);
   const [acceptingLargeRequest, setAcceptingLargeRequest] = useState(false);
@@ -472,7 +482,9 @@ export default function RequestDetail() {
     const providerDisplayPrice = data && data.customer_id !== user?.id
       ? Number(data.provider_arrived_at ? (data.customer_payable ?? data.customer_price ?? data.price_estimate ?? 0) : (data.customer_payable ?? data.customer_price ?? data.price_estimate ?? 0) + Number(data.coupon_discount ?? 0))
       : null;
-    setRequest(data ? ({ ...data, ...(providerDisplayPrice === null ? {} : { customer_payable: providerDisplayPrice, customer_price: providerDisplayPrice }), request_code: requestCode } as unknown as RequestRecord) : null);
+    // Keep customer_price untouched: it is the customer's actual offer budget.
+    // providerDisplayPrice is presentation-only and must never overwrite that budget.
+    setRequest(data ? ({ ...data, ...(providerDisplayPrice === null ? {} : { customer_payable: providerDisplayPrice }), request_code: requestCode } as unknown as RequestRecord) : null);
     // Render the core request before optional offers, attachments and payment status finish loading.
     setLoading(false);
     if (data?.type === "service") {
@@ -588,7 +600,12 @@ export default function RequestDetail() {
         setMyLargeOffer(ownOffer ?? null);
         // The dispatch row may already contain a suggested/default proposed_price.
         // Always seed a fresh offer from the customer's entered amount, not that dispatch value.
-        setLargeOfferPrice(String(Math.max(0, Number(data.customer_price || data.customer_payable || data.price_estimate || 0) || 0)));
+        // Initialize the offer editor once per request from the customer's true budget.
+        if (offerBudgetRequestIdRef.current !== String(data.id)) {
+          setLargeOfferPrice(String(getCustomerBudget(data)));
+          setLargeOfferEditorOpen(true);
+          offerBudgetRequestIdRef.current = String(data.id);
+        }
         if (ownOffer?.offer_message) setLargeOfferMessage(ownOffer.offer_message);
       }
     } else {
@@ -1347,7 +1364,7 @@ export default function RequestDetail() {
   async function sendLargeVehicleOffer() {
     if (!user || largeOfferBusy) return;
     const amount = Number(largeOfferPrice);
-    const minimumOffer = Math.max(0, Number(request?.customer_price || request?.customer_payable || request?.price_estimate || 0) || 0);
+    const minimumOffer = getCustomerBudget(request);
     if (!Number.isSafeInteger(amount) || amount < minimumOffer || amount > 500000) {
       Alert.alert("السعر غير صحيح", `أقل عرض مسموح هو أجرة الزبون (${minimumOffer.toLocaleString("en")} د.ع)، والحد الأعلى 500,000 دينار.`);
       return;
@@ -2147,7 +2164,7 @@ export default function RequestDetail() {
                 <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "900", textAlign: "right", marginTop: 5 }}>أجرتك المقترحة (دينار عراقي)</Text>
                 <Text style={{ color: palette.brand, fontSize: 23, fontWeight: "900", textAlign: "center", marginTop: 6 }}>{Number(largeOfferPrice).toLocaleString("en")} د.ع</Text>
                 <View style={{ flexDirection: "row", gap: 8, marginTop: 9 }}>
-              <TouchableOpacity onPress={() => setLargeOfferPrice(String(Math.max(Number(request.customer_price || request.customer_payable || request.price_estimate || 0), Number(largeOfferPrice || 0) - 5000)))} disabled={largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) <= Number(request.customer_price || request.customer_payable || request.price_estimate || 0)} style={{ flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: "center", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, opacity: largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) <= Number(request.customer_price || request.customer_payable || request.price_estimate || 0) ? 0.5 : 1 }}>
+              <TouchableOpacity onPress={() => setLargeOfferPrice(String(Math.max(getCustomerBudget(request), Number(largeOfferPrice || 0) - 5000)))} disabled={largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) <= getCustomerBudget(request)} style={{ flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: "center", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, opacity: largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) <= getCustomerBudget(request) ? 0.5 : 1 }}>
                 <Text style={{ color: palette.ink, fontWeight: "900", fontSize: 15 }}>− تقليل 5,000</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => setLargeOfferPrice(String(Math.min(500000, Number(largeOfferPrice || 0) + 5000)))} disabled={largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000} style={{ flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: "center", backgroundColor: palette.gold, opacity: largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000 ? 0.5 : 1 }}>
