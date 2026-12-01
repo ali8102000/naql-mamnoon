@@ -599,10 +599,14 @@ export default function RequestDetail() {
         // The dispatch row may already contain a suggested/default proposed_price.
         // Always seed a fresh offer from the customer's entered amount, not that dispatch value.
         // Initialize the offer editor once per request from the customer's true budget.
-        if (offerBudgetRequestIdRef.current !== String(data.id)) {
-          setLargeOfferPrice(String(getCustomerBudget(data)));
+        const customerBudget = getCustomerBudget(data);
+        // Key the seed by both request and budget: dispatch can initially load before
+        // customer_price is populated, then refresh with the actual customer budget.
+        const budgetSeedKey = `${String(data.id)}:${customerBudget}`;
+        if (offerBudgetRequestIdRef.current !== budgetSeedKey) {
+          setLargeOfferPrice(String(customerBudget));
           setLargeOfferEditorOpen(true);
-          offerBudgetRequestIdRef.current = String(data.id);
+          offerBudgetRequestIdRef.current = budgetSeedKey;
         }
         if (ownOffer?.offer_message) setLargeOfferMessage(ownOffer.offer_message);
       }
@@ -2187,7 +2191,15 @@ export default function RequestDetail() {
             <TouchableOpacity
               style={[styles.largeOfferAccept, { opacity: largeOfferBusy || acceptingLargeRequest ? 0.55 : 1 }]}
               disabled={largeOfferBusy || acceptingLargeRequest}
-              onPress={() => largeOfferEditorOpen ? void sendLargeVehicleOffer() : setLargeOfferEditorOpen(true)}
+              onPress={() => {
+                if (largeOfferEditorOpen) {
+                  void sendLargeVehicleOffer();
+                } else {
+                  // Re-open from the customer's budget, never from a dispatch suggestion.
+                  setLargeOfferPrice(String(getCustomerBudget(request)));
+                  setLargeOfferEditorOpen(true);
+                }
+              }}
             >
               <Text style={styles.largeOfferAcceptText}>{largeOfferBusy ? "جارٍ إرسال العرض..." : largeOfferEditorOpen ? "تأكيد وإرسال العرض" : myLargeOffer?.proposed_price ? "تعديل وإرسال عرضك" : "إرسال عرض السعر للزبون"}</Text>
             </TouchableOpacity>          </View>
