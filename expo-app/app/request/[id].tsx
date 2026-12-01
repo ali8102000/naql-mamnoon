@@ -588,7 +588,7 @@ export default function RequestDetail() {
         setMyLargeOffer(ownOffer ?? null);
         // The dispatch row may already contain a suggested/default proposed_price.
         // Always seed a fresh offer from the customer's entered amount, not that dispatch value.
-        setLargeOfferPrice(String(Math.max(0, Number(data.customer_price ?? 0) || 0)));
+        setLargeOfferPrice(String(Math.max(0, Number(data.customer_price || data.customer_payable || data.price_estimate || 0) || 0)));
         if (ownOffer?.offer_message) setLargeOfferMessage(ownOffer.offer_message);
       }
     } else {
@@ -1347,8 +1347,9 @@ export default function RequestDetail() {
   async function sendLargeVehicleOffer() {
     if (!user || largeOfferBusy) return;
     const amount = Number(largeOfferPrice);
-    if (!Number.isSafeInteger(amount) || amount < 5000 || amount > 500000 || amount % 5000 !== 0) {
-      Alert.alert("السعر غير صحيح", "اختَر سعراً من الأزرار، والزيادة تكون 5,000 دينار.");
+    const minimumOffer = Math.max(0, Number(request?.customer_price || request?.customer_payable || request?.price_estimate || 0) || 0);
+    if (!Number.isSafeInteger(amount) || amount < minimumOffer || amount > 500000) {
+      Alert.alert("السعر غير صحيح", `أقل عرض مسموح هو أجرة الزبون (${minimumOffer.toLocaleString("en")} د.ع)، والحد الأعلى 500,000 دينار.`);
       return;
     }
     setLargeOfferBusy(true);
@@ -2145,11 +2146,16 @@ export default function RequestDetail() {
               <>
                 <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "900", textAlign: "right", marginTop: 5 }}>أجرتك المقترحة (دينار عراقي)</Text>
                 <Text style={{ color: palette.brand, fontSize: 23, fontWeight: "900", textAlign: "center", marginTop: 6 }}>{Number(largeOfferPrice).toLocaleString("en")} د.ع</Text>
-                <TouchableOpacity onPress={() => setLargeOfferPrice(String(Math.min(500000, Number(largeOfferPrice || 0) + 5000)))} disabled={largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000} style={{ marginTop: 9, borderRadius: 12, paddingVertical: 12, alignItems: "center", backgroundColor: palette.gold, opacity: largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000 ? 0.5 : 1 }}>
-                  <Text style={{ color: palette.brandDeep, fontWeight: "900", fontSize: 15 }}>＋ زيادة 5,000 دينار</Text>
-                </TouchableOpacity>
+                <View style={{ flexDirection: "row", gap: 8, marginTop: 9 }}>
+              <TouchableOpacity onPress={() => setLargeOfferPrice(String(Math.max(Number(request.customer_price || request.customer_payable || request.price_estimate || 0), Number(largeOfferPrice || 0) - 5000)))} disabled={largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) <= Number(request.customer_price || request.customer_payable || request.price_estimate || 0)} style={{ flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: "center", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, opacity: largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) <= Number(request.customer_price || request.customer_payable || request.price_estimate || 0) ? 0.5 : 1 }}>
+                <Text style={{ color: palette.ink, fontWeight: "900", fontSize: 15 }}>− تقليل 5,000</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setLargeOfferPrice(String(Math.min(500000, Number(largeOfferPrice || 0) + 5000)))} disabled={largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000} style={{ flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: "center", backgroundColor: palette.gold, opacity: largeOfferBusy || acceptingLargeRequest || Number(largeOfferPrice) >= 500000 ? 0.5 : 1 }}>
+                <Text style={{ color: palette.brandDeep, fontWeight: "900", fontSize: 15 }}>＋ زيادة 5,000</Text>
+              </TouchableOpacity>
+            </View>
                 <Text style={{ color: palette.muted, fontSize: 10, textAlign: "right", marginTop: 5 }}>
-                  ماكو كتابة ولا اختصارات؛ كل ضغطة على الزائد ترفع أجرتك 5,000 دينار. الحد الأعلى 500,000.
+                  تبدي أجرتك من ميزانية الزبون. تگدر تزيد أو تنقص 5,000، وما تنزل عن سعره. الحد الأعلى 500,000.
                 </Text>
                 <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "900", textAlign: "right", marginTop: 12 }}>ملاحظة للزبون (اختياري)</Text>
                 <TextInput
