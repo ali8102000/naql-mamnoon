@@ -2170,7 +2170,7 @@ export default function RequestDetail() {
               </TouchableOpacity>
             </View>
                 <Text style={{ color: palette.muted, fontSize: 10, textAlign: "right", marginTop: 5 }}>
-                  تبدي أجرتك من ميزانية الزبون. تگدر تزيد أو تنقص 5,000، وما تنزل عن سعره. الحد الأعلى 500,000.
+                  العرض يبدي تلقائياً من ميزانية الزبون المسجلة. زر الناقص ما ينزّل السعر عن ميزانيته، وزر الزائد يزيد 5,000 دينار. الحد الأعلى 500,000.
                 </Text>
                 <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "900", textAlign: "right", marginTop: 12 }}>ملاحظة للزبون (اختياري)</Text>
                 <TextInput
