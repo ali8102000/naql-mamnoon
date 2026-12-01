@@ -1368,7 +1368,7 @@ export default function RequestDetail() {
             : raw.includes("provider_has_active_request")
               ? "عندك طلب آخر قيد التنفيذ. أكمله أولاً حتى ترسل عرضاً جديداً."
               : raw.includes("invalid_offer_price")
-                ? "الأجرة لازم تكون من 5,000 إلى 500,000 دينار ومن مضاعفات 5,000."
+                ? "الأجرة ما يصير تقل عن ميزانية الزبون ولا تتجاوز 500,000 دينار."
                 : raw;
         Alert.alert("تعذر إرسال العرض", message || "صار خلل أثناء إرسال العرض. حاول مرة ثانية.");
         return;
