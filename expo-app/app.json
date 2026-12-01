@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "ناقل ممنون",
-    "slug": "naql-mamnoon",
+    "slug": "nal-mamnoon",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/mamnoon-logo.png",
@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/mamnoon-launch.png",
+      "image": "./assets/mamnoon-launch.webp",
       "resizeMode": "cover",
       "backgroundColor": "#0800ff"
     },
