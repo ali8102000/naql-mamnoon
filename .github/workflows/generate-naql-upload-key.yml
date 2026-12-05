@@ -1,0 +1,66 @@
+name: Generate Naql Google Play Upload Key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-upload-key:
+    name: Generate naql upload JKS and certificate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate password secret
+        env:
+          KEY_PASSWORD: ${{ secrets.NAQL_NEW_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "::error::Add the repository Actions secret NAQL_NEW_UPLOAD_KEY_PASSWORD before running this workflow."
+            exit 1
+          fi
+          if [ "${#KEY_PASSWORD}" -lt 16 ]; then
+            echo "::error::The keystore password must be at least 16 characters."
+            exit 1
+          fi
+
+      - name: Generate naql upload keystore and public certificate
+        env:
+          KEY_PASSWORD: ${{ secrets.NAQL_NEW_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore mamnoon-naql-new-upload.jks \
+            -storetype JKS \
+            -storepass "$KEY_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias mamnoon-naql-upload \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Mamnoon Naql, OU=Release, O=Mamnoon, L=Diwaniyah, ST=Iraq, C=IQ"
+          keytool -exportcert -rfc \
+            -keystore mamnoon-naql-new-upload.jks \
+            -storetype JKS \
+            -storepass "$KEY_PASSWORD" \
+            -alias mamnoon-naql-upload \
+            -file mamnoon-naql-new-upload.pem
+          keytool -list -v \
+            -keystore mamnoon-naql-new-upload.jks \
+            -storetype JKS \
+            -storepass "$KEY_PASSWORD" \
+            -alias mamnoon-naql-upload > naql-upload-key-details.txt
+          keytool -printcert -file mamnoon-naql-new-upload.pem >> naql-upload-key-details.txt
+          echo "Generated JKS and matching public PEM certificate."
+          grep -A1 "SHA256:" naql-upload-key-details.txt || true
+
+      - name: Upload key files
+        uses: actions/upload-artifact@v4
+        with:
+          name: mamnoon-naql-new-upload-key
+          path: |
+            mamnoon-naql-new-upload.jks
+            mamnoon-naql-new-upload.pem
+            naql-upload-key-details.txt
+          if-no-files-found: error
+          retention-days: 3
