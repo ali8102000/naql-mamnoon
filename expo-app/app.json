@@ -2,7 +2,7 @@
   "expo": {
     "name": "ناقل ممنون",
     "slug": "nal-mamnoon",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/mamnoon-logo.png",
     "scheme": "naql-mamnoon",
@@ -43,7 +43,8 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.VIBRATE"
-      ]
+      ],
+      "versionCode": 2
     },
     "web": {
       "bundler": "metro",
