@@ -18,6 +18,7 @@ import * as Notifications from "expo-notifications";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ThemePreferenceProvider } from "@/lib/theme-preference";
+import { LanguageProvider } from "@/lib/language-preference";
 import { supabase } from "@/lib/supabase";
 import { APP_VARIANT } from "@/lib/app-variant";
 import { IncomingRequestModal } from "@/components/incoming-request-modal";
@@ -29,7 +30,7 @@ import { AppErrorBoundary } from "@/components/app-error-boundary";
 import { OverlayPermissionPrompt } from "@/components/overlay-permission-prompt";
 import { OverlayAcceptLinkHandler } from "@/components/overlay-accept-link-handler";
 
-I18nManager.forceRTL(true);
+// Follow the device locale for layout direction; keep RTL support enabled for Arabic and Sorani Kurdish.
 I18nManager.allowRTL(true);
 LogBox.ignoreLogs(["Setting a timer", "AsyncStorage"]);
 
@@ -255,6 +256,7 @@ export default function RootLayout() {
   return (
     <AppErrorBoundary>
     <SafeAreaProvider>
+    <LanguageProvider>
     <ThemePreferenceProvider>
       <AuthProvider>
         <PushNotificationSetup />
@@ -299,6 +301,7 @@ export default function RootLayout() {
         </View>
       </AuthProvider>
     </ThemePreferenceProvider>
+    </LanguageProvider>
     </SafeAreaProvider>
     </AppErrorBoundary>
   );

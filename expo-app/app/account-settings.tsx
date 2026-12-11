@@ -10,18 +10,62 @@ import { supabase } from "@/lib/supabase";
 import { normalizePhone, isValidPhone } from "@/lib/phone";
 import { useAuth } from "@/lib/auth-context";
 import { Button, RealInput } from "@/components/ui";
-import { palette, radius, space } from "@/styles/theme";
+import { premiumScreenPalette as palette, radius, space } from "@/styles/theme";
 import { useThemePreference, type ThemeMode } from "@/lib/theme-preference";
+import { useLanguage } from "@/lib/language-preference";
 import { loadNotificationPreferences, setNotificationPreferences } from "@/lib/notification-sound";
 import Svg, { Path } from "react-native-svg";
 import { safeNavigate } from "@/lib/safe-navigation";
 import { APP_VARIANT } from "@/lib/app-variant";
 
 export default function AccountSettingsScreen() {
-  const { user, profile, roles, refresh } = useAuth();
+  const { user, profile, roles, refresh, signOut } = useAuth();
   const routeParams = useLocalSearchParams<{partner?: string}>();
   const { mode, setMode } = useThemePreference();
-  const actualEmail = (() => { const candidate = String(user?.email ?? "").trim().toLowerCase(); return candidate && !/^phone\d+@mamnoon\.app$/.test(candidate) ? candidate : ""; })();
+  const { language, setLanguage } = useLanguage();
+  const [selectedLanguage, setSelectedLanguage] = useState(language);
+  const [signingOut, setSigningOut] = useState(false);
+  useEffect(() => setSelectedLanguage(language), [language]);
+  const languageUi = language === "en" ? {
+    appearance: "App appearance", appearanceHint: "Choose the theme you prefer. It is saved on this device.",
+    system: "System", light: "Light", dark: "Dark", language: "App language",
+    languageNote: "Your language choice is saved. RTL/LTR direction applies after restarting the app. Translation of the remaining screens is still in progress; other text currently remains Arabic.",
+    notifications: "Notification settings", notificationsHint: "Control notification sounds and vibration. Preferences are saved on this device and synced with registered account devices.",
+    sound: "Notification sound", soundHint: "Turn notification sounds on or off", vibration: "Notification vibration", vibrationHint: "Turn vibration on or off",
+    enabled: "On", muted: "Muted", disabled: "Off", saving: "Saving settings...",
+  } : language === "ku" ? {
+    appearance: "ڕووکارى ئەپ", appearanceHint: "ئەو دۆخە هەڵبژێرە کە پێت باشە؛ لەسەر ئەم ئامێرە پاشەکەوت دەکرێت.",
+    system: "بەپێی ئامێر", light: "ڕووناک", dark: "تاریک", language: "زمانی ئەپ",
+    languageNote: "هەڵبژاردنی زمان پاشەکەوت دەکرێت. ئاراستەی RTL/LTR دوای داخستن و کردنەوەی ئەپ جێبەجێ دەبێت. وەرگێڕانی شاشەکانی تر هێشتا لە کاردایە؛ ئێستا دەقی تر بە عەرەبییە.",
+    notifications: "ڕێکخستنەکانی ئاگادارکردنەوە", notificationsHint: "دەنگ و لەرزینی ئاگادارکردنەوەکان کۆنترۆڵ بکە. ڕێکخستنەکان لەسەر ئامێرەکەت پاشەکەوت و لەگەڵ ئامێرەکانی هەژمارەکەت هاوکات دەکرێن.",
+    sound: "دەنگی ئاگادارکردنەوە", soundHint: "چالاککردن یان بێدەنگکردنی دەنگ", vibration: "لەرزینی ئاگادارکردنەوە", vibrationHint: "چالاککردن یان ناچالاککردنی لەرزین",
+    enabled: "چالاک", muted: "بێدەنگ", disabled: "ناچالاک", saving: "پاشەکەوتکردنی ڕێکخستنەکان...",
+  } : {
+    appearance: "مظهر التطبيق", appearanceHint: "اختار الوضع اللي يناسبك، وينحفظ على جهازك.",
+    system: "حسب الجهاز", light: "نهاري", dark: "ليلي", language: "لغة التطبيق / App language",
+    languageNote: "يُحفظ اختيار اللغة ويُطبّق اتجاه RTL أو LTR بعد إغلاق التطبيق وفتحه مجدداً. ترجمة بقية الشاشات ما زالت قيد التنفيذ؛ النصوص الأخرى حالياً بالعربية.",
+    notifications: "إعدادات الإشعارات", notificationsHint: "تحكم بصوت واهتزاز تنبيهات ممنون. تنحفظ الإعدادات على جهازك وتتزامن مع أجهزة الحساب المسجلة.",
+    sound: "صوت الإشعارات", soundHint: "تشغيل أو كتم صوت التنبيهات", vibration: "اهتزاز الإشعارات", vibrationHint: "تشغيل أو إيقاف الاهتزاز",
+    enabled: "مفعّل", muted: "مكتوم", disabled: "متوقف", saving: "جارٍ حفظ الإعدادات...",
+  };
+  async function saveSelectedLanguage() {
+    await setLanguage(selectedLanguage);
+    Alert.alert(selectedLanguage === "en" ? "Language saved" : selectedLanguage === "ku" ? "زمان پاشەکەوت کرا" : "تم حفظ اللغة", selectedLanguage === "en" ? "Your language preference was saved." : selectedLanguage === "ku" ? "هەڵبژاردنی زمانەکەت پاشەکەوت کرا." : "تم حفظ اختيار اللغة.");
+  }
+
+  function confirmSignOut() {
+    Alert.alert(language === "en" ? "Sign out" : language === "ku" ? "چوونەدەرەوە" : "تسجيل الخروج", language === "en" ? "Do you want to sign out on this device?" : language === "ku" ? "دەتەوێت لەم ئامێرە بچیتە دەرەوە؟" : "هل تريد إنهاء جلستك على هذا الجهاز؟", [
+      { text: language === "en" ? "Cancel" : language === "ku" ? "پاشگەزبوونەوە" : "إلغاء", style: "cancel" },
+      { text: language === "en" ? "Sign out" : language === "ku" ? "چوونەدەرەوە" : "تسجيل الخروج", style: "destructive", onPress: async () => {
+        setSigningOut(true);
+        try { await signOut(); router.replace("/auth"); }
+        catch (error: any) { Alert.alert("تعذر تسجيل الخروج", error?.message || "تحقق من اتصال الإنترنت وحاول مرة ثانية."); }
+        finally { setSigningOut(false); }
+      } },
+    ]);
+  }
+
+  const actualEmail = (()=> { const candidate = String(user?.email ?? "").trim().toLowerCase(); return candidate && !/^phone\d+@mamnoon\.app$/.test(candidate) ? candidate : ""; })();
   const [email, setEmail] = useState(actualEmail);
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
@@ -429,32 +473,49 @@ export default function AccountSettingsScreen() {
       <View style={{ height: 12 }} />
       <Button title="حفظ اسم الشركة" onPress={saveCompanyName} loading={busy} />
     </View>}
-    <Text style={styles.sectionTitle}>مظهر التطبيق</Text>
-    <Text style={styles.note}>اختار الوضع اللي يناسبك، وينحفظ على جهازك.</Text>
-    <View style={styles.roleGrid}>{([{key:"system",label:"حسب الجهاز"},{key:"light",label:"نهاري"},{key:"dark",label:"ليلي"}] as const).map((item)=><TouchableOpacity key={item.key} onPress={()=>{void setMode(item.key as ThemeMode);}} style={[styles.roleCard,{minHeight:58,backgroundColor:mode===item.key?palette.brandSoft:palette.surface,borderColor:mode===item.key?palette.brand:palette.line}]}><Text style={[styles.roleTitle,{color:palette.ink}]}>{item.label}{mode===item.key?" ✓":""}</Text></TouchableOpacity>)}</View>
-    <Text style={styles.sectionTitle}>إعدادات الإشعارات</Text>
-    <Text style={styles.note}>تحكم بصوت واهتزاز تنبيهات ممنون. تنحفظ الإعدادات على جهازك وتتزامن مع أجهزة الحساب المسجلة.</Text>
+    <Text style={styles.sectionTitle}>{languageUi.appearance}</Text>
+    <Text style={styles.note}>{languageUi.appearanceHint}</Text>
+    <View style={styles.roleGrid}>{([{key:"system",label:languageUi.system},{key:"light",label:languageUi.light},{key:"dark",label:languageUi.dark}] as const).map((item)=><TouchableOpacity key={item.key} onPress={()=>{void setMode(item.key as ThemeMode);}} style={[styles.roleCard,{minHeight:58,backgroundColor:mode===item.key?palette.brandSoft:palette.surface,borderColor:mode===item.key?palette.brand:palette.line}]}><Text style={[styles.roleTitle,{color:palette.ink}]}>{item.label}{mode===item.key?" ✓":""}</Text></TouchableOpacity>)}</View>
+    <Text style={styles.sectionTitle}>{languageUi.language}</Text>
+    <View style={styles.roleGrid}>{([{key:"ar",label:"🇮🇶 العربية"},{key:"ku",label:"☀️ کوردی"},{key:"en",label:"🇬🇧 English"}] as const).map((item)=><TouchableOpacity key={item.key} onPress={()=>setSelectedLanguage(item.key)} style={[styles.roleCard,{minHeight:58,backgroundColor:selectedLanguage===item.key?palette.brandSoft:palette.surface,borderColor:selectedLanguage===item.key?palette.brand:palette.line}]}><Text style={[styles.roleTitle,{color:palette.ink}]}>{item.label}{selectedLanguage===item.key?" ✓":""}</Text></TouchableOpacity>)}</View>
+    <Button title={language==="en"?"Save language":language==="ku"?"پاشەکەوتکردنی زمان":"حفظ اختيار اللغة"} onPress={() => void saveSelectedLanguage()} />
+    <Text style={styles.hint}>{languageUi.languageNote}</Text>
+    <Text style={styles.sectionTitle}>{languageUi.notifications}</Text>
+    <Text style={styles.note}>{languageUi.notificationsHint}</Text>
     <View style={styles.notificationPrefsCard}>
       <View style={styles.notificationPrefsRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.notificationPrefsTitle}>صوت الإشعارات</Text>
-          <Text style={styles.notificationPrefsHint}>تشغيل أو كتم صوت التنبيهات</Text>
+          <Text style={styles.notificationPrefsTitle}>{languageUi.sound}</Text>
+          <Text style={styles.notificationPrefsHint}>{languageUi.soundHint}</Text>
         </View>
         <TouchableOpacity disabled={notificationPrefsBusy} onPress={() => void saveNotificationPreference({ soundEnabled: !notificationSound, vibrationEnabled: notificationVibration })} style={[styles.notificationPrefsToggle, notificationSound && styles.notificationPrefsToggleOn]}>
-          <Text style={[styles.notificationPrefsToggleText, notificationSound && styles.notificationPrefsToggleTextOn]}>{notificationSound ? "مفعّل" : "مكتوم"}</Text>
+          <Text style={[styles.notificationPrefsToggleText, notificationSound && styles.notificationPrefsToggleTextOn]}>{notificationSound ? languageUi.enabled : languageUi.muted}</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.notificationPrefsDivider} />
       <View style={styles.notificationPrefsRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.notificationPrefsTitle}>اهتزاز الإشعارات</Text>
-          <Text style={styles.notificationPrefsHint}>تشغيل أو إيقاف الاهتزاز</Text>
+          <Text style={styles.notificationPrefsTitle}>{languageUi.vibration}</Text>
+          <Text style={styles.notificationPrefsHint}>{languageUi.vibrationHint}</Text>
         </View>
         <TouchableOpacity disabled={notificationPrefsBusy} onPress={() => void saveNotificationPreference({ soundEnabled: notificationSound, vibrationEnabled: !notificationVibration })} style={[styles.notificationPrefsToggle, notificationVibration && styles.notificationPrefsToggleOn]}>
-          <Text style={[styles.notificationPrefsToggleText, notificationVibration && styles.notificationPrefsToggleTextOn]}>{notificationVibration ? "مفعّل" : "متوقف"}</Text>
+          <Text style={[styles.notificationPrefsToggleText, notificationVibration && styles.notificationPrefsToggleTextOn]}>{notificationVibration ? languageUi.enabled : languageUi.disabled}</Text>
         </TouchableOpacity>
       </View>
-      {notificationPrefsBusy && <Text style={styles.notificationPrefsHint}>جارٍ حفظ الإعدادات...</Text>}
+      {notificationPrefsBusy && <Text style={styles.notificationPrefsHint}>{languageUi.saving}</Text>}
+    </View>
+    <View style={styles.quickLinksCard}>
+      <TouchableOpacity onPress={() => router.push("/profile")} style={styles.quickLinkRow}>
+        <Text style={styles.quickLinkText}>{language === "en" ? "Wallet and payments" : language === "ku" ? "جزدان و پارەدان" : "المحفظة والدفعات"}</Text><Text style={styles.quickLinkIcon}>💳</Text>
+      </TouchableOpacity>
+      <View style={styles.quickLinkDivider} />
+      <TouchableOpacity onPress={() => router.push("/support")} style={styles.quickLinkRow}>
+        <Text style={styles.quickLinkText}>{language === "en" ? "Help and support" : language === "ku" ? "ناوەندی یارمەتی" : "مركز المساعدة والدعم"}</Text><Text style={styles.quickLinkIcon}>🎧</Text>
+      </TouchableOpacity>
+      <View style={styles.quickLinkDivider} />
+      <TouchableOpacity onPress={() => router.push("/about")} style={styles.quickLinkRow}>
+        <Text style={styles.quickLinkText}>{language === "en" ? "About Mamnoon" : language === "ku" ? "دەربارەی مەمنوون" : "حول ممنون"}</Text><Text style={styles.quickLinkIcon}>ⓘ</Text>
+      </TouchableOpacity>
     </View>
     {APP_VARIANT === "customer" && (
     <View style={styles.joinSection}>
@@ -540,6 +601,7 @@ export default function AccountSettingsScreen() {
       <View style={{ flex: 1 }}><Text style={styles.supportTitle}>مراسلة دعم ممنون</Text><Text style={styles.supportHint}>راسل الإدارة وتابع الردود من نفس الحساب</Text></View>
       <Text style={styles.supportAction}>مراسلة الدعم</Text>
     </TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" disabled={signingOut} onPress={confirmSignOut} style={styles.logoutButton}><Text style={styles.logoutButtonText}>{signingOut ? (language === "en" ? "Signing out..." : language === "ku" ? "چوونەدەرەوە..." : "جارٍ تسجيل الخروج...") : (language === "en" ? "Sign out" : language === "ku" ? "چوونەدەرەوە" : "تسجيل الخروج")}</Text></TouchableOpacity>
     <Text style={styles.back} onPress={() => router.back()}>رجوع</Text>
   </ScrollView></SafeAreaView>;
 }
@@ -551,6 +613,19 @@ const styles = StyleSheet.create({
   title: { fontSize: 27, fontWeight: "900", color: palette.ink, marginBottom: 5 },
   subtitle: { fontSize: 13, color: palette.muted, marginBottom: space.xl },
   sectionTitle: { fontSize: 17, fontWeight: "900", color: palette.ink, marginTop: 20, marginBottom: 8 },
+  quickLinksCard: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, borderRadius: radius.lg, paddingHorizontal: 14, marginTop: 12, marginBottom: 16 },
+  quickLinkRow: { minHeight: 52, flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  quickLinkText: { color: palette.ink, fontSize: 13, fontWeight: "800" },
+  quickLinkIcon: { fontSize: 18 },
+  quickLinkDivider: { height: 1, backgroundColor: palette.line },
+  accountSummaryCard: { minHeight: 82, flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: radius.xl, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, marginBottom: 14 },
+  accountAvatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: palette.brandSoft, alignItems: "center", justifyContent: "center" },
+  accountAvatarText: { color: palette.brand, fontSize: 22, fontWeight: "900" },
+  accountName: { color: palette.ink, fontSize: 15, fontWeight: "900", textAlign: "right" },
+  accountPhone: { color: palette.muted, fontSize: 12, marginTop: 4, textAlign: "right" },
+  accountBadge: { color: palette.brand, fontSize: 10, fontWeight: "900", backgroundColor: palette.brandSoft, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 10 },
+  logoutButton: { minHeight: 52, marginTop: 18, marginBottom: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: "#DC262655", backgroundColor: "#FDECEC", alignItems: "center", justifyContent: "center" },
+  logoutButtonText: { color: "#C62828", fontSize: 14, fontWeight: "900" },
   nameSection: { backgroundColor: palette.surface, borderRadius: radius.xl, padding: space.lg, borderWidth: 1, borderColor: palette.line, marginBottom: 12 },
   joinSection: { marginTop: 8, marginBottom: 12, padding: 14, borderRadius: radius.xl, borderWidth: 1, borderColor: palette.gold + "88", backgroundColor: palette.surface + "CC" },
   partnerJoinBox: { marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: palette.line },

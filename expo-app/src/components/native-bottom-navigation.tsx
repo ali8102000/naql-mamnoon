@@ -4,6 +4,8 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { palette } from "@/styles/theme";
 import { safeNavigate } from "@/lib/safe-navigation";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/language-preference";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Tab = { path: string; label: string; icon: "home" | "clipboard" | "message" | "user" };
 
@@ -24,14 +26,21 @@ function NavigationIcon({ name, color }: { name: Tab["icon"]; color: string }) {
 
 export function NativeBottomNavigation() {
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
   const { activeRole, roles } = useAuth();
+  const { language } = useLanguage();
+  const labels = language === "en"
+    ? { "/home": "Home", "/history": "Orders", "/messages": "Messages", "/profile": "Account" }
+    : language === "ku"
+      ? { "/home": "سەرەکی", "/history": "داواکارییەکان", "/messages": "پەیامەکان", "/profile": "هەژمارەکەم" }
+      : { "/home": "الرئيسية", "/history": "الطلبات", "/messages": "الرسائل", "/profile": "حسابي" };
   const selectedRole = activeRole && roles.includes(activeRole) ? activeRole : roles.includes("customer") ? "customer" : roles[0] || "customer";
   const visible = pathname === "/subscriptions" || tabs.some((tab) => pathname === tab.path || pathname.startsWith(tab.path + "/"));
   const providerMapActive = pathname === "/home" && (selectedRole === "driver" || selectedRole === "large_driver" || selectedRole === "worker");
   if (!visible || providerMapActive) return null;
 
   return (
-    <View pointerEvents="box-none" style={styles.positioner}>
+    <View pointerEvents="box-none" style={[styles.positioner, { bottom: Math.max(insets.bottom, 16) + 8 }]}>
       <View style={styles.bar}>
         {tabs.map((tab) => {
           const active = pathname === tab.path || pathname.startsWith(tab.path + "/");
@@ -40,13 +49,13 @@ export function NativeBottomNavigation() {
             <Pressable
               key={tab.path}
               accessibilityRole="button"
-              accessibilityLabel={tab.label}
+              accessibilityLabel={labels[tab.path as keyof typeof labels]}
               accessibilityState={{ selected: active }}
               onPress={() => { if (!active) safeNavigate(tab.path as never); }}
               style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
             >
               <NavigationIcon name={tab.icon} color={color} />
-              <Text style={[styles.label, { color }, active && styles.activeLabel]}>{tab.label}</Text>
+              <Text style={[styles.label, { color }, active && styles.activeLabel]}>{labels[tab.path as keyof typeof labels]}</Text>
             </Pressable>
           );
         })}
@@ -56,22 +65,22 @@ export function NativeBottomNavigation() {
 }
 
 const styles = StyleSheet.create({
-  positioner: { position: "absolute", left: 12, right: 12, bottom: 12, zIndex: 50, elevation: 50 },
+  positioner: { position: "absolute", left: 6, right: 6, bottom: 6, zIndex: 50, elevation: 50 },
   bar: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
-    borderRadius: 16,
-    overflow: "hidden",
+    borderRadius: 18,
+    overflow: "visible",
     shadowColor: "#08101A",
     shadowOpacity: 0.12,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 7,
   },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, minHeight: 78, paddingVertical: 15 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, minHeight: 76, paddingVertical: 12 },
   pressed: { opacity: 0.72 },
   label: { fontSize: 13, lineHeight: 18, fontFamily: "Tajawal_700Bold", fontWeight: "700" },
   activeLabel: { fontFamily: "Tajawal_800ExtraBold", fontWeight: "800" },

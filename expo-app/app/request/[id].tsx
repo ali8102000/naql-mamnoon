@@ -24,6 +24,7 @@ import * as Notifications from "expo-notifications";
 import { getNotificationChannelId, loadNotificationPreferences } from "@/lib/notification-sound";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/language-preference";
 import service_build from "../../assets/services/build.jpg";
 import service_plaster from "../../assets/services/plaster.jpg";
 import service_carpentry_form from "../../assets/services/carpentry_form.jpg";
@@ -49,7 +50,7 @@ import service_gardener from "../../assets/services/gardener.jpg";
 import service_internet_install from "../../assets/services/internet_install.jpg";
 import service_phone_repair from "../../assets/services/phone_repair.jpg";
 import service_security_cameras from "../../assets/services/security_cameras.jpg";
-import { palette, radius } from "@/styles/theme";
+import { premiumScreenPalette as palette, radius } from "@/styles/theme";
 import { callMamnoonMapsApi } from "@/lib/maps-api";
 import { callMamnoonPhone } from "@/lib/contact-actions";
 
@@ -253,6 +254,7 @@ function DestinationMarker({ coordinate }: { coordinate: Coordinates }) {
 export default function RequestDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user, roles, activeRole } = useAuth();
+  const { language } = useLanguage();
   const [request, setRequest] = useState<RequestRecord | null>(null);
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
   const [otherProfile, setOtherProfile] = useState<{ full_name: string | null; avatar_url: string | null; phone: string | null } | null>(null);
@@ -300,6 +302,7 @@ export default function RequestDetail() {
   const lastRoadRouteRequestRef = useRef<{ routeKey: string; latitude: number; longitude: number; requestedAt: number } | null>(null);
   const lastRoutePointRef = useRef<{ latitude: number; longitude: number; timestamp: number } | null>(null);
   const [driverEtaMinutes, setDriverEtaMinutes] = useState<number | null>(null);
+  const [providerRating, setProviderRating] = useState<{ average: number; count: number } | null>(null);
   const [freshnessClock, setFreshnessClock] = useState(Date.now());
   const lastEtaRequestRef = useRef<{ latitude: number; longitude: number; requestedAt: number } | null>(null);
   const etaSequenceRef = useRef(0);
@@ -578,6 +581,14 @@ export default function RequestDetail() {
       const { data: vehicle } = await (supabase as any).from("provider_vehicle_public").select("vehicle_make, vehicle_model, vehicle_year, vehicle_color, vehicle_plate").eq("provider_id", data.provider_id).maybeSingle();
       setVehicleDetails(vehicle ?? null);
     } else { setVehicleDetails(null); }
+    if (data?.provider_id) {
+      const ratingTable = data.provider_role === "large_driver" ? "naqil_profiles" : data.type === "taxi" ? "driver_profiles" : "worker_profiles";
+      const { data: ratingData } = await (supabase as any).from(ratingTable)
+        .select("rating_avg,ratings_count").eq("user_id", data.provider_id).maybeSingle();
+      setProviderRating(ratingData ? { average: Number(ratingData.rating_avg ?? 0), count: Number(ratingData.ratings_count ?? 0) } : null);
+    } else {
+      setProviderRating(null);
+    }
     if (data?.status === "completed" && user?.id && data.provider_id && data.customer_id) {
       const { data: existingRating } = await supabase.from("ratings").select("id").eq("request_id", id).eq("rater_id", user.id).maybeSingle();
       if (existingRating) {
@@ -1768,7 +1779,21 @@ export default function RequestDetail() {
         ? { latitude: request.pickup_lat, longitude: request.pickup_lng }
         : isCustomer ? myLocation : otherLocation;
   const mapRouteOrigin = providerLiveLocation ?? mapRouteTarget;
-  const statusLabel: Record<string, string> = {
+  const statusLabel: Record<string, string> = language === "en" ? {
+    searching: "Finding a provider...",
+    pending: "Waiting for acceptance",
+    accepted: "Accepted",
+    in_progress: "In progress",
+    completed: "Completed",
+    cancelled: "Cancelled",
+  } : language === "ku" ? {
+    searching: "گەڕان بۆ دابینکەر...",
+    pending: "چاوەڕێی پەسەندکردن",
+    accepted: "پەسەندکرا",
+    in_progress: "لە جێبەجێکردندایە",
+    completed: "تەواوبوو",
+    cancelled: "هەڵوەشێنراوەتەوە",
+  } : {
     searching: "بحث عن مزوّد...",
     pending: "بانتظار القبول",
     accepted: "تم القبول",
@@ -1776,6 +1801,9 @@ export default function RequestDetail() {
     completed: "مكتمل",
     cancelled: "ملغي",
   };
+  const trackingStageIndex = request.provider_arrived_at ? 2 : request.status === "in_progress" ? 1 : 0;
+  const trackingStageLabels = language === "en" ? ["Accepted", "On the way", "Arrived"] : language === "ku" ? ["پەسەندکرا", "لە ڕێگادایە", "گەیشت"] : ["تم القبول", "في الطريق", "وصل للموقع"];
+  const trackingTitle = language === "en" ? "Live tracking" : language === "ku" ? "شوێنکەوتنی ڕاستەوخۆ" : "التتبع المباشر";
   const quickReplies = isCustomer ? QUICK_REPLIES_CUSTOMER : QUICK_REPLIES_PROVIDER;
   const acceptedPeopleCount = serviceProviders.reduce((sum, member) => sum + Number(member.team_size || 1), 0);
   const remainingPeopleCount = Math.max(0, Number(request.workers_count || 1) - acceptedPeopleCount);
@@ -1892,7 +1920,7 @@ export default function RequestDetail() {
             style={{ position: "absolute", right: 16, top: 122, zIndex: 30, width: 46, height: 46, borderRadius: 23, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 6 }}
             accessibilityLabel="إعادة تتبع موقع المركبة"
           >
-            <Text style={{ color: "#0B63CE", fontSize: 26, fontWeight: "900" }}>◎</Text>
+            <Text style={{ color: "#087A43", fontSize: 26, fontWeight: "900" }}>◎</Text>
           </TouchableOpacity>
         )}
         <View style={[styles.header, acceptedMapMode && styles.headerOnMap]}>
@@ -1924,20 +1952,28 @@ export default function RequestDetail() {
         {acceptedMapMode && (
           <View style={styles.mapLiveBadge}>
             <View style={styles.mapLiveDot} />
-            <Text style={styles.mapLiveBadgeTitle}>التتبع المباشر</Text>
+            <Text style={styles.mapLiveBadgeTitle}>{trackingTitle}</Text>
             <Text style={styles.mapLiveBadgeText}>
               {request.type === "taxi" && request.status === "in_progress"
-                ? "الرحلة مستمرة إلى وجهتك"
+                ? (language === "en" ? "Your trip is in progress" : language === "ku" ? "گەشتەکەت بەردەوامە" : "الرحلة مستمرة إلى وجهتك")
                 : request.provider_arrived_at
-                  ? "وصل مقدم الخدمة إلى الموقع"
+                  ? (language === "en" ? "Provider arrived" : language === "ku" ? "خزمەتگوزار گەیشت" : "وصل مقدم الخدمة إلى الموقع")
                   : driverEtaMinutes != null
-                  ? `الوصول المتوقع خلال ${driverEtaMinutes} دقيقة`
+                  ? (language === "en" ? `Arriving in ${driverEtaMinutes} min` : language === "ku" ? `گەیشتن لە ${driverEtaMinutes} خولەکدا` : `الوصول المتوقع خلال ${driverEtaMinutes} دقيقة`)
                   : driverLocationFresh
-                    ? "الموقع يتحدث مباشرة"
-                    : "بانتظار تحديث الموقع"}
+                    ? (language === "en" ? "Location is updating live" : language === "ku" ? "شوێنەکە بە ڕاستەوخۆ نوێ دەبێتەوە" : "الموقع يتحدث مباشرة")
+                    : (language === "en" ? "Waiting for location update" : language === "ku" ? "چاوەڕێی نوێکردنەوەی شوێن" : "بانتظار تحديث الموقع")}
             </Text>
-            {nextRouteInstruction && <Text style={styles.mapLiveBadgeText} numberOfLines={1}>التالي: {nextRouteInstruction}</Text>}
-            {liveRouteSource === "google_routes_traffic" && <Text style={styles.mapTrafficLabel}>المسار وحركة المرور المباشرة من Google</Text>}
+            <View accessibilityLabel="مراحل وصول مقدم الخدمة" style={{ flexDirection: "row", gap: 7, marginTop: 9 }}>
+              {trackingStageLabels.map((label, index) => (
+                <View key={label} style={{ flex: 1, alignItems: "center", gap: 5 }}>
+                  <View style={{ height: 4, width: "100%", borderRadius: 99, backgroundColor: index <= trackingStageIndex ? palette.brand : palette.line }} />
+                  <Text style={{ color: index <= trackingStageIndex ? palette.brand : palette.muted, fontSize: 9, fontWeight: "900" }}>{label}</Text>
+                </View>
+              ))}
+            </View>
+            {nextRouteInstruction && <Text style={styles.mapLiveBadgeText} numberOfLines={1}>{language === "en" ? "Next:" : language === "ku" ? "دواتر:" : "التالي:"} {nextRouteInstruction}</Text>}
+            {liveRouteSource === "google_routes_traffic" && <Text style={styles.mapTrafficLabel}>{language === "en" ? "Live route and traffic by Google" : language === "ku" ? "ڕێگا و هاتوچۆی ڕاستەوخۆ لەلایەن Google" : "المسار وحركة المرور المباشرة من Google"}</Text>}
           </View>
         )}
         {otherProfile && !["completed", "cancelled"].includes(request.status) && (
@@ -1956,7 +1992,8 @@ export default function RequestDetail() {
                 {!!otherProfile.phone && <TouchableOpacity accessibilityRole="button" accessibilityLabel="اتصال هاتفي بالطرف الآخر" style={[styles.personQuickButton, styles.personCallButton]} onPress={() => callMamnoonPhone(otherProfile.phone!)}><Text style={styles.personQuickButtonText}>📞 اتصال هاتفي</Text></TouchableOpacity>}
                 {!!chatId && !["completed", "cancelled"].includes(request.status) && <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح المحادثة" style={[styles.personQuickButton, styles.personChatButton]} onPress={() => router.push({ pathname: "/request/chat/[id]", params: { id } })}><Text style={styles.personQuickButtonText}>💬 المحادثة{messages.length ? ` · ${messages.length}` : ""}</Text></TouchableOpacity>}
               </View>
-              <Text style={styles.personRole}>{isCustomer ? (request.type === "taxi" ? "السائق" : "مقدم الخدمة") : "الزبون"}</Text>
+              <Text style={styles.personRole}>{isCustomer ? (request.type === "taxi" ? (language === "en" ? "Captain" : language === "ku" ? "شۆفێر" : "السائق") : (language === "en" ? "Service provider" : language === "ku" ? "دابینکەری خزمەتگوزاری" : "مقدم الخدمة")) : (language === "en" ? "Customer" : language === "ku" ? "کڕیار" : "الزبون")}</Text>
+              {isCustomer && providerRating && providerRating.count > 0 && <Text style={{ color: palette.gold, fontSize: 11, fontWeight: "900", marginTop: 4 }}>★ {providerRating.average.toFixed(1)} · {providerRating.count} {language === "en" ? "reviews" : language === "ku" ? "هەڵسەنگاندن" : "تقييم"}</Text>}
               {isCustomer && request.type === "taxi" && vehicleDetails && (
                 <View style={styles.vehicleIdentityCard}>
                   <Text style={styles.vehicleIdentityTitle}>معلومات المركبة</Text>
@@ -2258,7 +2295,7 @@ export default function RequestDetail() {
                 {roadRoutePoints.length > 1 && (
                   <Polyline
                     coordinates={roadRoutePoints}
-                    strokeColor="#2563EB"
+                    strokeColor="#0B9654"
                     strokeWidth={6}
                   />
                 )}
@@ -2511,7 +2548,7 @@ export default function RequestDetail() {
                   );
                 })}
                 {cancelReason === "سبب آخر" && (
-                  <TextInput value={cancelOtherReason} onChangeText={(value) => { setCancelOtherReason(value.slice(0, 280)); setCancelError(""); }} placeholder="اكتب سبب الإلغاء..." placeholderTextColor="#94A3B8" multiline maxLength={280} style={styles.feedbackNoteInput} />
+                  <TextInput value={cancelOtherReason} onChangeText={(value) => { setCancelOtherReason(value.slice(0, 280)); setCancelError(""); }} placeholder="اكتب سبب الإلغاء..." placeholderTextColor="#9AA9A0" multiline maxLength={280} style={styles.feedbackNoteInput} />
                 )}
                 {!!cancelError && <Text style={styles.feedbackError}>{cancelError}</Text>}
               </ScrollView>
@@ -2571,7 +2608,7 @@ export default function RequestDetail() {
                     );
                   })}
                 </View>
-                <TextInput value={ratingComment} onChangeText={setRatingComment} placeholder="اكتب ملاحظة اختيارية عن تجربتك..." placeholderTextColor="#94A3B8" multiline maxLength={500} style={styles.feedbackNoteInput} />
+                <TextInput value={ratingComment} onChangeText={setRatingComment} placeholder="اكتب ملاحظة اختيارية عن تجربتك..." placeholderTextColor="#9AA9A0" multiline maxLength={500} style={styles.feedbackNoteInput} />
               </ScrollView>
               <View style={styles.ratingFooter}>
                 <TouchableOpacity onPress={() => setShowRating(false)} disabled={ratingBusy} style={styles.feedbackBackButton}><Text style={styles.feedbackBackText}>لاحقاً</Text></TouchableOpacity>
@@ -2600,7 +2637,7 @@ const styles = StyleSheet.create({
   collapsedSheetStatus: { color: palette.muted, fontSize: 11, fontWeight: "700", flex: 1, textAlign: "right" },
   collapsedSheetArrow: { color: palette.brand, fontSize: 23, fontWeight: "900", marginTop: -5 },
   expandedSheetHandle: { alignItems: "center", paddingTop: 9, paddingBottom: 5 },
-  sheetHandleBar: { width: 42, height: 5, borderRadius: 3, backgroundColor: "#94A3B8" },
+  sheetHandleBar: { width: 42, height: 5, borderRadius: 3, backgroundColor: "#9AA9A0" },
   sheetHandleText: { color: palette.muted, fontSize: 9, fontWeight: "700", marginTop: 4 },
   mapLiveBadge: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 7, marginTop: 10, marginBottom: 3, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.96)", borderWidth: 1, borderColor: palette.line, elevation: 3 },
   mapLiveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.success },
@@ -2648,8 +2685,8 @@ const styles = StyleSheet.create({
   trackingMap: { height: 220, borderRadius: radius.md },
   trackingMapTaxi: { height: 340 },
   endpointPin: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(37,99,235,0.18)", borderWidth: 1.5, borderColor: "rgba(37,99,235,0.45)", elevation: 7 },
-  endpointPinCore: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#2563EB" },
-  endpointPinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#2563EB" },
+  endpointPinCore: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#0B9654" },
+  endpointPinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#0B9654" },
   destinationPin: { width: 34, height: 42, alignItems: "center", justifyContent: "flex-start", paddingTop: 5, borderRadius: 18, borderBottomLeftRadius: 4, transform: [{ rotate: "-45deg" }], borderWidth: 2.5, borderColor: "#FFFFFF", elevation: 10, shadowColor: "#9F1239", shadowOpacity: 0.35, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, overflow: "hidden" },
   destinationPinCore: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   destinationPinDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#C62828" },
@@ -2661,8 +2698,8 @@ const styles = StyleSheet.create({
   luxuryCarRoof: { position: "absolute", top: 3, width: 25, height: 12, borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: "#24364A" },
   luxuryCarWindows: { position: "absolute", top: 5, width: 21, height: 7, borderRadius: 4, backgroundColor: "#9CC6D8" },
   luxuryCarFront: { position: "absolute", right: 2, width: 4, height: 8, borderRadius: 3, backgroundColor: "#F8E7A0" },
-  luxuryCarWheelLeft: { position: "absolute", left: 8, bottom: -3, width: 7, height: 5, borderRadius: 3, backgroundColor: "#111827" },
-  luxuryCarWheelRight: { position: "absolute", right: 8, bottom: -3, width: 7, height: 5, borderRadius: 3, backgroundColor: "#111827" },
+  luxuryCarWheelLeft: { position: "absolute", left: 8, bottom: -3, width: 7, height: 5, borderRadius: 3, backgroundColor: "#15251C" },
+  luxuryCarWheelRight: { position: "absolute", right: 8, bottom: -3, width: 7, height: 5, borderRadius: 3, backgroundColor: "#15251C" },
   luxuryCarEmoji: { fontSize: 27 },
   chatToolbar: { flexDirection: "row", gap: 8, marginHorizontal: 16, marginTop: 8, marginBottom: 8 },
   chatToggleButton: { flex: 1, minHeight: 40, borderWidth: 1, borderColor: palette.line, borderRadius: 16, backgroundColor: palette.surface, paddingVertical: 8, alignItems: "center", justifyContent: "center" },
@@ -2719,39 +2756,39 @@ const styles = StyleSheet.create({
   sendBtn: { backgroundColor: palette.brand, borderRadius: radius.pill, paddingHorizontal: 20, paddingVertical: 12 },
   sendBtnText: { color: palette.white, fontWeight: "900", fontSize: 14 },
   cancelOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 80, backgroundColor: "rgba(5,13,27,0.70)", justifyContent: "flex-end", padding: 10 },
-  cancelCard: { maxHeight: "88%", backgroundColor: "#F8FAFC", borderRadius: 28, padding: 17, borderWidth: 1, borderColor: "rgba(255,255,255,0.75)", elevation: 24 },
-  feedbackHandle: { width: 42, height: 4, borderRadius: 3, backgroundColor: "#CBD5E1", alignSelf: "center", marginBottom: 14 },
+  cancelCard: { maxHeight: "88%", backgroundColor: "#F5F8F6", borderRadius: 28, padding: 17, borderWidth: 1, borderColor: "rgba(255,255,255,0.75)", elevation: 24 },
+  feedbackHandle: { width: 42, height: 4, borderRadius: 3, backgroundColor: "#DCE7DF", alignSelf: "center", marginBottom: 14 },
   feedbackHeader: { flexDirection: "row", alignItems: "center", gap: 11, marginBottom: 14 },
   cancelIconBadge: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FECDD3", alignItems: "center", justifyContent: "center" },
   feedbackEyebrow: { color: "#B58A37", fontSize: 8, fontWeight: "900", letterSpacing: 1.2, textAlign: "right" },
-  cancelTitle: { color: "#14253D", fontSize: 20, fontWeight: "900", textAlign: "right", marginTop: 2 },
-  feedbackSubtitle: { color: "#64748B", fontSize: 10, fontWeight: "700", textAlign: "right", marginTop: 3, lineHeight: 16 },
+  cancelTitle: { color: "#063B26", fontSize: 20, fontWeight: "900", textAlign: "right", marginTop: 2 },
+  feedbackSubtitle: { color: "#65746A", fontSize: 10, fontWeight: "700", textAlign: "right", marginTop: 3, lineHeight: 16 },
   feedbackClose: { width: 32, height: 32, borderRadius: 12, backgroundColor: "#E9EEF5", alignItems: "center", justifyContent: "center" },
-  feedbackCloseText: { color: "#475569", fontSize: 23, lineHeight: 25, fontWeight: "400" },
+  feedbackCloseText: { color: "#53645A", fontSize: 23, lineHeight: 25, fontWeight: "400" },
   feedbackOptionsScroll: { maxHeight: 390 },
   feedbackOptions: { gap: 8, paddingBottom: 8 },
-  reasonChoice: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 16, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0" },
-  reasonChoiceSelected: { backgroundColor: "#EFF6FF", borderColor: "#1D4ED8", borderWidth: 1.5 },
+  reasonChoice: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 16, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF" },
+  reasonChoiceSelected: { backgroundColor: "#EFF6FF", borderColor: "#087A43", borderWidth: 1.5 },
   reasonIndex: { width: 30, height: 30, borderRadius: 10, backgroundColor: "#F1F5F9", alignItems: "center", justifyContent: "center" },
-  reasonIndexSelected: { backgroundColor: "#1D4ED8" },
-  reasonIndexText: { color: "#64748B", fontSize: 9, fontWeight: "900" },
+  reasonIndexSelected: { backgroundColor: "#087A43" },
+  reasonIndexText: { color: "#65746A", fontSize: 9, fontWeight: "900" },
   reasonIndexTextSelected: { color: "#FFFFFF" },
-  reasonChoiceText: { flex: 1, color: "#334155", fontSize: 12, fontWeight: "800", textAlign: "right" },
-  reasonChoiceTextSelected: { color: "#1D4ED8" },
-  reasonRadio: { width: 18, height: 18, borderRadius: 10, borderWidth: 1.5, borderColor: "#CBD5E1", alignItems: "center", justifyContent: "center" },
-  reasonRadioSelected: { borderColor: "#1D4ED8" },
-  reasonRadioDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#1D4ED8" },
-  feedbackNoteInput: { minHeight: 76, maxHeight: 120, borderRadius: 15, borderWidth: 1, borderColor: "#CBD5E1", backgroundColor: "#FFFFFF", padding: 12, color: "#14253D", textAlign: "right", textAlignVertical: "top", fontSize: 12, marginTop: 9 },
+  reasonChoiceText: { flex: 1, color: "#26382E", fontSize: 12, fontWeight: "800", textAlign: "right" },
+  reasonChoiceTextSelected: { color: "#087A43" },
+  reasonRadio: { width: 18, height: 18, borderRadius: 10, borderWidth: 1.5, borderColor: "#DCE7DF", alignItems: "center", justifyContent: "center" },
+  reasonRadioSelected: { borderColor: "#087A43" },
+  reasonRadioDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#087A43" },
+  feedbackNoteInput: { minHeight: 76, maxHeight: 120, borderRadius: 15, borderWidth: 1, borderColor: "#DCE7DF", backgroundColor: "#FFFFFF", padding: 12, color: "#063B26", textAlign: "right", textAlignVertical: "top", fontSize: 12, marginTop: 9 },
   feedbackError: { color: "#B91C1C", fontSize: 11, fontWeight: "800", textAlign: "right", padding: 10, backgroundColor: "#FEF2F2", borderRadius: 12, overflow: "hidden" },
   feedbackFooter: { flexDirection: "row", gap: 9, marginTop: 12 },
-  feedbackBackButton: { minHeight: 48, flex: 1, borderRadius: 15, borderWidth: 1, borderColor: "#CBD5E1", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  feedbackBackText: { color: "#475569", fontSize: 12, fontWeight: "900" },
+  feedbackBackButton: { minHeight: 48, flex: 1, borderRadius: 15, borderWidth: 1, borderColor: "#DCE7DF", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  feedbackBackText: { color: "#53645A", fontSize: 12, fontWeight: "900" },
   feedbackConfirmButton: { minHeight: 48, flex: 1.4, borderRadius: 15, backgroundColor: "#B42332", alignItems: "center", justifyContent: "center" },
   feedbackConfirmText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   ratingOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 81, backgroundColor: "rgba(5,13,27,0.72)", justifyContent: "flex-end", padding: 10 },
-  ratingCard: { maxHeight: "90%", backgroundColor: "#F8FAFC", borderRadius: 28, padding: 17, borderWidth: 1, borderColor: "rgba(255,255,255,0.78)", elevation: 24 },
-  ratingTitle: { fontSize: 20, fontWeight: "900", color: "#14253D", textAlign: "center", marginTop: 4 },
-  ratingSubtitle: { color: "#64748B", fontSize: 10, fontWeight: "700", textAlign: "center", marginTop: 5, marginBottom: 12, lineHeight: 16 },
+  ratingCard: { maxHeight: "90%", backgroundColor: "#F5F8F6", borderRadius: 28, padding: 17, borderWidth: 1, borderColor: "rgba(255,255,255,0.78)", elevation: 24 },
+  ratingTitle: { fontSize: 20, fontWeight: "900", color: "#063B26", textAlign: "center", marginTop: 4 },
+  ratingSubtitle: { color: "#65746A", fontSize: 10, fontWeight: "700", textAlign: "center", marginTop: 5, marginBottom: 12, lineHeight: 16 },
   ratingHero: { backgroundColor: "#10233F", borderRadius: 20, paddingVertical: 14, paddingHorizontal: 12, alignItems: "center", marginBottom: 12, borderWidth: 1, borderColor: "#D6B15B" },
   starsRow: { flexDirection: "row", gap: 8, justifyContent: "center", marginBottom: 6 },
   starTap: { width: 42, height: 42, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.10)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },
@@ -2761,21 +2798,21 @@ const styles = StyleSheet.create({
   ratingScore: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", marginTop: 4 },
   ratingScroll: { maxHeight: 350 },
   ratingScrollContent: { paddingBottom: 8, gap: 11 },
-  criteriaPanel: { borderRadius: 18, padding: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", gap: 11 },
+  criteriaPanel: { borderRadius: 18, padding: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE7DF", gap: 11 },
   criteriaRow: { gap: 5 },
-  criteriaLabel: { color: "#334155", fontSize: 11, fontWeight: "900", textAlign: "right" },
+  criteriaLabel: { color: "#26382E", fontSize: 11, fontWeight: "900", textAlign: "right" },
   criteriaStars: { flexDirection: "row", justifyContent: "flex-start", gap: 10 },
   criteriaStarTap: { paddingHorizontal: 4, paddingVertical: 1 },
-  criteriaStar: { fontSize: 23, color: "#CBD5E1" },
+  criteriaStar: { fontSize: 23, color: "#DCE7DF" },
   criteriaStarActive: { color: "#D9A52D" },
   reasonHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  reasonHeaderTitle: { color: "#14253D", fontSize: 12, fontWeight: "900" },
-  reasonHeaderCount: { color: "#64748B", fontSize: 10, fontWeight: "900" },
+  reasonHeaderTitle: { color: "#063B26", fontSize: 12, fontWeight: "900" },
+  reasonHeaderCount: { color: "#65746A", fontSize: 10, fontWeight: "900" },
   ratingChips: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   ratingChip: { borderRadius: 14, paddingHorizontal: 11, paddingVertical: 9, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DCE3EC" },
-  ratingChipSelected: { backgroundColor: "#EAF2FF", borderColor: "#2563EB" },
-  ratingChipText: { color: "#475569", fontSize: 10, fontWeight: "800" },
-  ratingChipTextSelected: { color: "#1D4ED8" },
+  ratingChipSelected: { backgroundColor: "#EAF2FF", borderColor: "#0B9654" },
+  ratingChipText: { color: "#53645A", fontSize: 10, fontWeight: "800" },
+  ratingChipTextSelected: { color: "#087A43" },
   ratingFooter: { flexDirection: "row", gap: 9, marginTop: 10 },
   ratingSubmit: { flex: 1.4, backgroundColor: "#142B4B", borderRadius: 15, paddingHorizontal: 18, paddingVertical: 14, alignItems: "center", justifyContent: "center" },
   ratingSubmitText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },

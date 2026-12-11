@@ -10,8 +10,8 @@
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/mamnoon-logo.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#0800ff"
+      "resizeMode": "contain",
+      "backgroundColor": "#F2F9FF"
     },
     "ios": {
       "supportsTablet": true,
@@ -29,7 +29,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/mamnoon-logo.png",
-        "backgroundColor": "#f7f8f5"
+        "backgroundColor": "#075A9A"
       },
       "package": "com.mamnoon.naql",
       "config": {},

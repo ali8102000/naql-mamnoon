@@ -61,6 +61,7 @@ type IncomingRequest = {
 };
 
 export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
   const { user, profile, roles, activeRole, loading: authLoading } = useAuth();
   const selectedRole = activeRole && roles.includes(activeRole)
     ? activeRole
@@ -541,7 +542,7 @@ export default function HomeScreen() {
       <ActiveCustomerRequestBanner />
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: selectedRole === "customer" ? 100 : 150 }}
+        contentContainerStyle={{ paddingBottom: (selectedRole === "customer" ? 120 : 170) + insets.bottom }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {selectedRole === "customer" ? (
@@ -1177,6 +1178,71 @@ const ROLE_CONFIG = {
   partner: { title: "الشريك", short: "طلبات الشريك", emoji: "🏪", destination: "إدارة الوجهة" },
 } as const;
 
+function UstaProviderDashboard({
+  profile, available, availabilitySaving, verified, walletBalance, walletLoading, incoming, toggleAvailable,
+}: {
+  profile: { full_name?: string | null; avatar_url?: string | null } | null;
+  available: boolean; availabilitySaving: boolean; verified: boolean;
+  walletBalance: number | null; walletLoading: boolean; incoming: IncomingRequest[];
+  toggleAvailable: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: "#F5F7F6" }}>
+      <LinearGradient colors={["#063B26", "#087A43", "#07552E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={{ paddingTop: Math.max(insets.top, 24) + 10, paddingHorizontal: 16, paddingBottom: 28, borderBottomLeftRadius: 48, borderBottomRightRadius: 48 }}>
+        <View style={{ minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <NotificationsBell />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Svg width={48} height={52} viewBox="0 0 64 68">
+              <Path d="M32 2 C15 2 5 14 5 29 C5 45 20 59 32 66 C44 59 59 45 59 29 C59 14 49 2 32 2 Z" fill="#FFFFFF" />
+              <Path d="M19 38 V19 L31 31 L44 18 V39" fill="none" stroke="#087A43" strokeWidth="6" strokeLinecap="square" />
+              <Path d="M1 23 H10 M0 31 H8 M2 39 H11" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" />
+            </Svg>
+            <View><Text style={{ color: "#FFFFFF", fontSize: 22, fontWeight: "900" }}>ممنون</Text><Text style={{ color: "#E8F4EC", fontSize: 11, fontWeight: "700" }}>تطبيق الأسطة</Text></View>
+          </View>
+          <TouchableOpacity onPress={() => router.push("/profile")} accessibilityRole="button" accessibilityLabel="حسابي">
+            {profile?.avatar_url ? <ExpoImage source={{ uri: profile.avatar_url }} style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: "#FFFFFF" }} contentFit="cover" /> :
+              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: "#E8F4EC", alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 22 }}>🛠️</Text></View>}
+          </TouchableOpacity>
+        </View>
+        <Text style={{ color: "#FFFFFF", fontSize: 21, fontWeight: "900", textAlign: "center", marginTop: 12 }}>تطبيق الأسطى - ممنون</Text>
+        <View style={{ marginTop: 16, minHeight: 58, paddingHorizontal: 14, borderRadius: 16, backgroundColor: "#F5F8F6", borderWidth: 1, borderColor: "#D8AD45", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <TouchableOpacity onPress={toggleAvailable} disabled={!verified || availabilitySaving} accessibilityRole="switch" accessibilityState={{ checked: available, disabled: !verified || availabilitySaving }} style={{ minWidth: 112, minHeight: 40, borderRadius: 22, paddingHorizontal: 14, backgroundColor: available ? "#0B9654" : "#DCE5DF", alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ color: available ? "#FFFFFF" : "#33443A", fontWeight: "900" }}>{availabilitySaving ? "جارٍ التحديث…" : available ? "متاح" : "غير متاح"}</Text>
+          </TouchableOpacity>
+          <Text style={{ color: "#102A1D", fontSize: 14, fontWeight: "900", textAlign: "right", flex: 1, marginRight: 12 }}>{verified ? "أنت متاح لتلقي الطلبات" : "حسابك بانتظار التوثيق"}</Text>
+        </View>
+      </LinearGradient>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: Math.max(insets.bottom, 12) + 96, gap: 14 }} showsVerticalScrollIndicator={false}>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flex: 1, minHeight: 88, borderRadius: 16, backgroundColor: "#FFFDF6", borderColor: "#D8C58C", borderWidth: 1, padding: 12, justifyContent: "center", alignItems: "center" }}>
+            <Text style={{ color: "#6D6250", fontSize: 11, fontWeight: "800" }}>رصيد المحفظة</Text>
+            <Text style={{ color: "#07552E", fontSize: 18, fontWeight: "900", marginTop: 4 }}>{walletBalance === null ? (walletLoading ? "…" : "غير متاح") : walletBalance.toLocaleString("ar-IQ") + " د.ع"}</Text>
+          </View>
+          <View style={{ flex: 1, minHeight: 88, borderRadius: 16, backgroundColor: "#FFFFFF", borderColor: "#DCE5DF", borderWidth: 1, padding: 12, justifyContent: "center", alignItems: "center" }}>
+            <Text style={{ color: "#6D6250", fontSize: 11, fontWeight: "800" }}>الطلبات الواردة</Text><Text style={{ color: "#07552E", fontSize: 22, fontWeight: "900", marginTop: 4 }}>{incoming.length}</Text>
+          </View>
+          <View style={{ flex: 1, minHeight: 88, borderRadius: 16, backgroundColor: "#FFFFFF", borderColor: "#DCE5DF", borderWidth: 1, padding: 12, justifyContent: "center", alignItems: "center" }}>
+            <Text style={{ color: "#6D6250", fontSize: 11, fontWeight: "800" }}>التوثيق</Text><Text style={{ color: verified ? "#087A43" : "#B45309", fontSize: 15, fontWeight: "900", marginTop: 6 }}>{verified ? "مكتمل" : "قيد المراجعة"}</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Text style={{ color: "#102A1D", fontSize: 18, fontWeight: "900" }}>طلبات الصيانة الجديدة</Text>
+          <View style={{ backgroundColor: "#E2F2E9", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 }}><Text style={{ color: "#07552E", fontSize: 11, fontWeight: "900" }}>{incoming.length} طلب</Text></View>
+        </View>
+        <IncomingRequestList incoming={incoming} />
+      </ScrollView>
+      <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, paddingBottom: Math.max(insets.bottom, 8), minHeight: 78 + Math.max(insets.bottom, 8), backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#DCE5DF", flexDirection: "row", alignItems: "center", justifyContent: "space-around", elevation: 14 }}>
+        <TouchableOpacity onPress={() => router.push("/profile")} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 3 }}><Text style={{ color: "#82918A", fontSize: 21 }}>●</Text><Text style={{ color: "#65746A", fontSize: 11, fontWeight: "800" }}>حسابي</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push("/provider-rewards")} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 3 }}><Text style={{ color: "#82918A", fontSize: 21 }}>▣</Text><Text style={{ color: "#65746A", fontSize: 11, fontWeight: "800" }}>المحفظة</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push("/history")} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 3 }}><Text style={{ color: "#82918A", fontSize: 21 }}>▤</Text><Text style={{ color: "#65746A", fontSize: 11, fontWeight: "800" }}>طلباتي</Text></TouchableOpacity>
+        <View style={{ flex: 1, minHeight: 70, borderTopWidth: 3, borderTopColor: "#0B9654", backgroundColor: "#E6F4EC", alignItems: "center", justifyContent: "center", gap: 3 }}><Text style={{ color: "#087A43", fontSize: 21 }}>◆</Text><Text style={{ color: "#07552E", fontSize: 11, fontWeight: "900" }}>الرئيسية</Text></View>
+      </View>
+    </View>
+  );
+}
+
 function ProviderHome({
   role,
   vehicleType,
@@ -1209,6 +1275,7 @@ function ProviderHome({
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [walletLoading, setWalletLoading] = useState(true);
   const roleConfig = ROLE_CONFIG[role === "driver" ? "captain" : role === "large_driver" ? "carrier" : "usta"];
+  const featuredRequest = incoming[0] ?? null;
 
   useEffect(() => {
     let active = true;
@@ -1327,6 +1394,10 @@ function ProviderHome({
     }
   };
 
+  if (APP_VARIANT === "worker" && role === "worker") {
+    return <UstaProviderDashboard profile={profile} available={available} availabilitySaving={availabilitySaving} verified={verified} walletBalance={walletBalance} walletLoading={walletLoading} incoming={incoming} toggleAvailable={toggleAvailable} />;
+  }
+
   return (
     <View style={providerMapStyles.screen}>
       {googleMapsConfigured ? (
@@ -1365,44 +1436,57 @@ function ProviderHome({
         </View>
       )}
 
-      <View style={[providerMapStyles.topOverlay, { top: topOffset + 8 }]}>
-        <TouchableOpacity
-          onPress={() => router.push("/profile")}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="فتح الملف الشخصي"
-          style={providerMapStyles.profileColumn}
+      <View style={[providerMapStyles.brandHeader, { paddingTop: topOffset + 8 }]}>
+        <LinearGradient
+          colors={["#063B26", "#087A43", "#07552E"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={providerMapStyles.brandHeaderGradient}
         >
-          {profile?.avatar_url
-            ? <ExpoImage source={{ uri: profile.avatar_url }} style={providerMapStyles.avatar} contentFit="cover" />
-            : <View style={providerMapStyles.avatarFallback}><Text style={{ fontSize: 21 }}>{roleConfig.emoji}</Text></View>}
-          <View style={providerMapStyles.requestCount}>
-            <Text style={providerMapStyles.requestCountNumber}>{walletBlocked ? 0 : incoming.length}</Text>
+          <View style={providerMapStyles.brandTopRow}>
+            <TouchableOpacity onPress={() => router.push("/profile")} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="الملف الشخصي">
+              {profile?.avatar_url
+                ? <ExpoImage source={{ uri: profile.avatar_url }} style={providerMapStyles.avatar} contentFit="cover" />
+                : <View style={providerMapStyles.avatarFallback}><Text style={{ fontSize: 21 }}>{roleConfig.emoji}</Text></View>}
+            </TouchableOpacity>
+            <View style={providerMapStyles.headerIconButton}><NotificationsBell /></View>
+            <View style={providerMapStyles.brandWordmark}>
+              <Svg width={54} height={58} viewBox="0 0 64 68">
+                <Path d="M32 2 C15 2 5 14 5 29 C5 45 20 59 32 66 C44 59 59 45 59 29 C59 14 49 2 32 2 Z" fill="#FFFFFF" />
+                <Path d="M19 38 V19 L31 31 L44 18 V39" fill="none" stroke="#087A43" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                <Path d="M1 23 H10 M0 31 H8 M2 39 H11" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" />
+              </Svg>
+              <View>
+                <Text style={providerMapStyles.brandArabic}>ممنون</Text>
+                <Text style={providerMapStyles.brandEnglish}>Mamnoon</Text>
+              </View>
+            </View>
+            <TouchableOpacity onPress={() => router.push("/profile")} style={providerMapStyles.menuButton} accessibilityRole="button" accessibilityLabel="القائمة">
+              <Text style={providerMapStyles.menuGlyph}>☰</Text>
+            </TouchableOpacity>
           </View>
-        </TouchableOpacity>
-
-        <View style={providerMapStyles.topCenter}>
-          <View style={providerMapStyles.walletBalance}>
-            <Text style={providerMapStyles.walletBalanceText}>
-              الرصيد: {walletBalance === null ? (walletLoading ? "..." : "—") : walletBalance.toLocaleString("ar-IQ")} دينار
-            </Text>
+          <Text style={providerMapStyles.roleHeading}>{roleConfig.title} - ممنون</Text>
+          <View style={providerMapStyles.headerStatusRow}>
+            <PowerStatusSwitch
+              isOnline={isOnline}
+              offlineText={availabilitySaving ? "جارٍ التحديث..." : "متاح لاستقبال الطلبات"}
+              onlineText="متاح لاستقبال الطلبات"
+              activeColor="#13A86B"
+              scaleFn={scaleSize}
+              disabled={!verified || availabilitySaving || (walletBlocked && !available)}
+              onToggle={toggleAvailable}
+            />
+            <View style={providerMapStyles.walletPill}>
+              <Text style={providerMapStyles.walletPillText}>
+                المحفظة: {walletBalance === null ? (walletLoading ? "..." : "—") : walletBalance.toLocaleString("ar-IQ")} د.ع
+              </Text>
+            </View>
           </View>
-          <TouchableOpacity onPress={() => router.push("/messages")} activeOpacity={0.9} style={providerMapStyles.messagesBanner}>
-            <View style={providerMapStyles.messagesIcon}><Text style={{ color: "#1D4ED8", fontSize: 17 }}>✉</Text></View>
-            <Text numberOfLines={1} style={providerMapStyles.messagesTitle}>عروضك وإشعاراتك الجديدة</Text>
-            <View style={providerMapStyles.notificationBadge}><Text style={providerMapStyles.notificationBadgeText}>!</Text></View>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity
-          onPress={() => router.push("/profile")}
-          style={providerMapStyles.menuButton}
-          accessibilityRole="button"
-          accessibilityLabel="القائمة"
-          activeOpacity={0.85}
-        >
-          <Text style={{ color: "#1D4ED8", fontSize: 22, fontWeight: "900" }}>☰</Text>
-        </TouchableOpacity>
+        </LinearGradient>
+        <Svg pointerEvents="none" width="100%" height={32} viewBox="0 0 400 32" style={providerMapStyles.headerCurve}>
+          <Path d="M0 0 H400 V2 Q200 58 0 2 Z" fill="#D8AD45" />
+          <Path d="M0 0 H400 V0 Q200 50 0 0 Z" fill="#07552E" />
+        </Svg>
       </View>
 
       <TouchableOpacity
@@ -1420,6 +1504,23 @@ function ProviderHome({
         <Text numberOfLines={1} style={providerMapStyles.destinationText}>{roleConfig.destination}</Text>
       </View>
 
+      {featuredRequest ? (
+        <TouchableOpacity
+          onPress={() => router.push({ pathname: "/request/[id]", params: { id: featuredRequest.id } })}
+          activeOpacity={0.9}
+          accessibilityRole="button"
+          accessibilityLabel="فتح تفاصيل الطلب الوارد"
+          style={{ position: "absolute", left: 14, right: 14, bottom: bottomOffset + 164, minHeight: 104, borderRadius: 20, padding: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#D8AD45", elevation: 12, shadowColor: "#063B26", shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ color: "#087A43", fontSize: 11, fontWeight: "900" }}>{role === "large_driver" ? "طلب نقل جديد" : "طلب تكسي جديد"}</Text>
+            <Text style={{ color: "#102A1D", fontSize: 15, fontWeight: "900" }}>{(featuredRequest.customer_price ?? featuredRequest.customer_payable ?? featuredRequest.price_estimate) != null ? Number(featuredRequest.customer_price ?? featuredRequest.customer_payable ?? featuredRequest.price_estimate).toLocaleString("ar-IQ") + " د.ع" : "السعر قيد التحديد"}</Text>
+          </View>
+          {!!featuredRequest.pickup_text && <Text numberOfLines={1} style={{ color: "#263B30", fontSize: 12, fontWeight: "800", textAlign: "right", marginTop: 7 }}>نقطة الانطلاق: {featuredRequest.pickup_text}</Text>}
+          {!!featuredRequest.dest_text && <Text numberOfLines={1} style={{ color: "#66736B", fontSize: 11, textAlign: "right", marginTop: 3 }}>الوجهة: {featuredRequest.dest_text}</Text>}
+          <Text style={{ color: "#087A43", fontSize: 11, fontWeight: "900", textAlign: "left", marginTop: 6 }}>عرض التفاصيل والقبول ←</Text>
+        </TouchableOpacity>
+      ) : null}
       <Text pointerEvents="none" style={[providerMapStyles.mapAttribution, { bottom: bottomOffset + 70 }]}>© Google</Text>
 
       {!isOnline && (
@@ -1430,28 +1531,47 @@ function ProviderHome({
         </View>
       )}
 
-      <View style={[providerMapStyles.bottomBar, { bottom: Math.max(insets.bottom, 8) + 8 }]}>
-        <TouchableOpacity onPress={() => router.push("/support-chat")} style={providerMapStyles.footerAction} accessibilityRole="button">
-          <Text style={providerMapStyles.footerActionText}>مساعدة</Text>
+      <View style={[providerMapStyles.bottomBar, { bottom: Math.max(insets.bottom, 8) }]}>
+        <TouchableOpacity onPress={() => router.push("/profile")} style={providerMapStyles.navItem} accessibilityRole="button">
+          <Text style={providerMapStyles.navIcon}>●</Text><Text style={providerMapStyles.navLabel}>حسابي</Text>
         </TouchableOpacity>
-        <PowerStatusSwitch
-          isOnline={isOnline}
-          offlineText={availabilitySaving ? "جارٍ التحديث..." : "مغلق"}
-          onlineText="مفتوح"
-          activeColor="#0F766E"
-          scaleFn={scaleSize}
-          disabled={!verified || availabilitySaving || (walletBlocked && !available)}
-          onToggle={toggleAvailable}
-        />
-        <TouchableOpacity onPress={() => router.push("/provider-rewards")} style={providerMapStyles.footerAction} accessibilityRole="button">
-          <Text style={providerMapStyles.footerActionText}>المكافآت</Text>
+        <TouchableOpacity onPress={() => router.push("/provider-rewards")} style={providerMapStyles.navItem} accessibilityRole="button">
+          <Text style={providerMapStyles.navIcon}>◉</Text><Text style={providerMapStyles.navLabel}>الأرباح</Text>
         </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push("/history")} style={providerMapStyles.navItem} accessibilityRole="button">
+          <Text style={providerMapStyles.navIcon}>⌁</Text><Text style={providerMapStyles.navLabel}>رحلاتي</Text>
+        </TouchableOpacity>
+        <View style={[providerMapStyles.navItem, providerMapStyles.navItemActive]}>
+          <Text style={[providerMapStyles.navIcon, providerMapStyles.navIconActive]}>◆</Text><Text style={[providerMapStyles.navLabel, providerMapStyles.navLabelActive]}>الرئيسية</Text>
+        </View>
       </View>
     </View>
   );
 }
 const providerMapStyles = StyleSheet.create({
   screen: { flex: 1, width: "100%", backgroundColor: "#E8EEF3" },
+  brandHeader: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 12, overflow: "visible" },
+  brandHeaderGradient: { minHeight: 246, paddingHorizontal: 16, paddingBottom: 16, borderBottomLeftRadius: 92, borderBottomRightRadius: 92, overflow: "hidden", elevation: 8 },
+  brandTopRow: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  brandWordmark: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
+  brandLogo: { width: 48, height: 48 },
+  brandArabic: { color: "#FFFFFF", fontSize: 22, fontWeight: "900", textAlign: "right" },
+  brandEnglish: { color: "#E8F4EC", fontSize: 11, fontWeight: "700", textAlign: "right" },
+  roleHeading: { color: "#FFFFFF", fontSize: 19, lineHeight: 28, fontWeight: "900", textAlign: "center", marginTop: 10, marginBottom: 10 },
+  headerStatusRow: { flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0 },
+  walletPill: { minHeight: 28, paddingHorizontal: 14, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)", alignItems: "center", justifyContent: "center", marginTop: -5 },
+  walletPillText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
+  headerIconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  headerCount: { position: "absolute", top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#D8AD45", alignItems: "center", justifyContent: "center" },
+  headerCountText: { color: "#063B26", fontSize: 10, fontWeight: "900" },
+  menuGlyph: { color: "#FFFFFF", fontSize: 23, fontWeight: "900" },
+  headerCurve: { position: "absolute", bottom: -20, left: 0, zIndex: 1 },
+  navItem: { flex: 1, height: 68, alignItems: "center", justifyContent: "center", gap: 2 },
+  navItemActive: { borderTopWidth: 3, borderTopColor: "#0B9654", backgroundColor: "#E6F4EC", borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+  navIcon: { color: "#82918A", fontSize: 23, fontWeight: "900" },
+  navIconActive: { color: "#087A43" },
+  navLabel: { color: "#65746A", fontSize: 11, fontWeight: "800" },
+  navLabelActive: { color: "#07552E" },
   mapFallback: { alignItems: "center", justifyContent: "center", paddingHorizontal: 28, backgroundColor: "#E8EEF3" },
   mapFallbackText: { color: "#334155", fontSize: 14, fontWeight: "800", textAlign: "center", lineHeight: 24 },
   mapLoading: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(238,243,247,0.65)", zIndex: 2 },
@@ -1480,7 +1600,7 @@ const providerMapStyles = StyleSheet.create({
   mapAttribution: { position: "absolute", left: 8, color: "#334155", backgroundColor: "rgba(255,255,255,0.82)", paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, fontSize: 9, fontWeight: "800", zIndex: 3 },
   offlineNotice: { position: "absolute", left: 12, right: 12, height: 44, borderRadius: 22, backgroundColor: "#1D4ED8", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, elevation: 5 },
   offlineNoticeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", textAlign: "center" },
-  bottomBar: { position: "absolute", left: 0, right: 0, height: 82, direction: "ltr", backgroundColor: "#FFFFFF", borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", elevation: 12, shadowColor: "#0F172A", shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: -3 } },
+  bottomBar: { position: "absolute", left: 0, right: 0, height: 76, direction: "ltr", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#DCE7DF", paddingHorizontal: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-around", elevation: 14, shadowColor: "#063B26", shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: -3 } },
   footerAction: { width: 76, height: 48, alignItems: "center", justifyContent: "center" },
   footerActionText: { color: "#17324D", fontSize: 11, fontWeight: "900" },
   powerButton: { width: 180, height: 52, borderRadius: 26, borderWidth: 1, borderColor: "#E1E7EF", alignItems: "center", justifyContent: "center", elevation: 2 },

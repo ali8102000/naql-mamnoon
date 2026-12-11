@@ -1,16 +1,51 @@
 import { Appearance } from "react-native";
+
+// Mamnoon shared visual system. Keep semantic token names stable so existing
+// screens inherit the new identity without changing their layouts or behavior.
 const lightPalette = {
-  ink:"#08101A", muted:"#47515E", canvas:"#F3F7FC", pageCanvas:"transparent", canvasSolid:"#F3F7FC", surface:"#FCFEFF", surfaceSoft:"#E5ECF3",
-  line:"#D9E1EA", brand:"#0065D2", brandDeep:"#004EA6", brandGlow:"#5283FE", brandSoft:"#E7F0FC", gold:"#E9AB2B",
-  goldSoft:"#FBF2DF", success:"#00B667", danger:"#EE343B", dangerSoft:"#FCEAE8", white:"#FFFFFF",
-  shadow:"rgba(8, 16, 26, 0.08)",
+  ink: "#17324D",
+  muted: "#647C91",
+  canvas: "#F5F7F6",
+  pageCanvas: "transparent",
+  canvasSolid: "#F4FAFF",
+  surface: "#FFFFFF",
+  surfaceSoft: "#E8F5FF",
+  line: "#D6E8F5",
+  brand: "#1687D4",
+  brandDeep: "#075A9A",
+  brandGlow: "#39A9F5",
+  brandSoft: "#E8F5FF",
+  gold: "#D9A441",
+  goldSoft: "#FFF5DE",
+  success: "#138A4B",
+  danger: "#C93636",
+  dangerSoft: "#FBEAEA",
+  white: "#FFFFFF",
+  shadow: "rgba(12, 74, 120, 0.10)",
 } as const;
+
 const darkPalette = {
-  ink:"#F2F5F9", muted:"#B8BEC5", canvas:"#040A14", pageCanvas:"transparent", canvasSolid:"#040A14", surface:"#0E1824", surfaceSoft:"#192431",
-  line:"#2D3948", brand:"#5FA7FF", brandDeep:"#337FD6", brandGlow:"#669CFF", brandSoft:"#142B45", gold:"#E9AB2B",
-  goldSoft:"#3B2D17", success:"#2EC97A", danger:"#FC4447", dangerSoft:"#3A211F", white:"#FFFFFF",
-  shadow:"rgba(0, 0, 0, 0.38)",
+  ink: "#F1F7FC",
+  muted: "#B7CCDE",
+  canvas: "#071827",
+  pageCanvas: "transparent",
+  canvasSolid: "#071827",
+  surface: "#102A40",
+  surfaceSoft: "#153B59",
+  line: "#27516F",
+  brand: "#39A9F5",
+  brandDeep: "#1687D4",
+  brandGlow: "#82C8F5",
+  brandSoft: "#153B59",
+  gold: "#F0C45E",
+  goldSoft: "#3D3420",
+  success: "#42C17D",
+  danger: "#F06B6B",
+  dangerSoft: "#402323",
+  white: "#FFFFFF",
+  shadow: "rgba(0, 0, 0, 0.34)",
 } as const;
+
 type Palette = typeof lightPalette;
 export const palette: Palette = new Proxy({} as Palette, {
   get(_target, property: keyof Palette) {
@@ -19,6 +54,40 @@ export const palette: Palette = new Proxy({} as Palette, {
   ownKeys() { return Reflect.ownKeys(lightPalette); },
   getOwnPropertyDescriptor() { return { enumerable: true, configurable: true }; },
 });
-export const space = { xs:4, sm:8, md:12, lg:16, xl:20, xxl:28, huge:36 } as const;
-export const radius = { sm:10, md:14, lg:20, xl:26, pill:999 } as const;
+
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, huge: 36 } as const;
+export const radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
 export const type = { hero:32, title:25, heading:18, body:15, caption:12, micro:10 } as const;
+
+
+// Premium Mamnoon identity for secondary flows. Deliberately separate from
+// the legacy palette so the protected customer home layout/colors stay intact.
+export const premiumPalette = {
+  forest: "#075A9A",
+  emerald: "#1687D4",
+  emeraldBright: "#39A9F5",
+  emeraldSoft: "#E8F5FF",
+  gold: "#D9A441",
+  goldSoft: "#F8F0D9",
+  ink: "#17324D",
+  muted: "#647C91",
+  canvas: "#F4FAFF",
+  surface: "#FFFFFF",
+  line: "#D6E8F5",
+  danger: "#C93636",
+  white: "#FFFFFF",
+} as const;
+
+// Semantic aliases used by existing screen components.
+export const premiumScreenPalette = {
+  ...lightPalette,
+  ...premiumPalette,
+  surfaceSoft: premiumPalette.emeraldSoft,
+  canvasSolid: premiumPalette.canvas,
+  brand: premiumPalette.emerald,
+  brandDeep: premiumPalette.forest,
+  brandGlow: premiumPalette.emeraldBright,
+  brandSoft: premiumPalette.emeraldSoft,
+  muted: premiumPalette.muted,
+  shadow: "rgba(12, 74, 120, 0.12)",
+} as const;

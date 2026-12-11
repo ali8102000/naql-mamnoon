@@ -10,9 +10,10 @@ import { supabase } from "@/lib/supabase";
 import { normalizePhone, isValidPhone, toEnglishDigits } from "@/lib/phone";
 import { useAuth } from "@/lib/auth-context";
 import { Button, RealInput } from "@/components/ui";
-import { palette, space } from "@/styles/theme";
+import { premiumScreenPalette as palette, space } from "@/styles/theme";
 import { useCompanyBranding } from "@/lib/company-branding";
 import { APP_VARIANT } from "@/lib/app-variant";
+import { useLanguage } from "@/lib/language-preference";
 
 type AuthStep = "phone" | "otp";
 
@@ -20,6 +21,7 @@ export default function AuthScreen() {
   const [step, setStep] = useState<AuthStep>("phone");
   const [phoneInput, setPhoneInput] = useState("");
   const [otp, setOtp] = useState("");
+  const [resendSeconds, setResendSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [adminVisible, setAdminVisible] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
@@ -29,10 +31,45 @@ export default function AuthScreen() {
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { refresh } = useAuth();
   const { companyName, logoUrl, welcomeMessage } = useCompanyBranding();
+  const { language, setLanguage } = useLanguage();
+  const copy = language === "en" ? {
+    phoneTitle: "Sign in with phone number", otpTitle: "Verify phone number",
+    phoneDescription: "Enter your number and we will send you a verification code by SMS.",
+    otpDescription: "Enter the verification code sent to your phone.", otpLabel: "Verification code",
+    phone: "Phone number", phoneHint: "Your number will be converted to international format +964 when sent.",
+    changePhone: "Change phone number", working: "Please wait...", sendCode: "Send verification code",
+    verifyEnter: "Verify code and sign in", resend: "Resend code", resendIn: (seconds: number) => `Resend in ${seconds}s`,
+    adminTitle: "Admin sign in", adminDescription: "This area is only for authorized administrator accounts.",
+    email: "Email address", password: "Password", adminButton: "Open admin dashboard", cancel: "Cancel",
+  } : language === "ku" ? {
+    phoneTitle: "چوونەژوورەوە بە ژمارەی تەلەفۆن", otpTitle: "پشتڕاستکردنەوەی ژمارەی تەلەفۆن",
+    phoneDescription: "ژمارەکەت بنووسە، کۆدی پشتڕاستکردنەوە بە نامەی کورت بۆت دەنێرین.",
+    otpDescription: "کۆدی پشتڕاستکردنەوەی گەیشتووە بە ژمارەکەت بنووسە.", otpLabel: "کۆدی پشتڕاستکردنەوە",
+    phone: "ژمارەی تەلەفۆن", phoneHint: "لە کاتی ناردندا ژمارەکە بە شێوەی نێودەوڵەتی +964 دەگۆڕدرێت.",
+    changePhone: "گۆڕینی ژمارەی تەلەفۆن", working: "تکایە چاوەڕێ بکە...", sendCode: "ناردنی کۆدی پشتڕاستکردنەوە",
+    verifyEnter: "پشتڕاستکردنەوە و چوونەژوورەوە", resend: "دووبارە ناردنەوەی کۆد", resendIn: (seconds: number) => `${seconds} چرکە دواییدا دووبارە بنێرەوە`,
+    adminTitle: "چوونەژوورەوەی بەڕێوەبەر", adminDescription: "ئەم بەشە تەنها بۆ هەژماری بەڕێوەبەری ڕێگەپێدراوە.",
+    email: "ئیمەیڵ", password: "وشەی نهێنی", adminButton: "کردنەوەی داشبۆردی بەڕێوەبەر", cancel: "پاشگەزبوونەوە",
+  } : {
+    phoneTitle: "تسجيل الدخول برقم الهاتف", otpTitle: "تأكيد رقم الهاتف",
+    phoneDescription: "أدخل رقمك وسنرسل لك رمز تحقق برسالة نصية.",
+    otpDescription: "أدخل رمز التحقق الذي وصل برسالة نصية إلى رقمك.", otpLabel: "رمز التحقق",
+    phone: "رقم الهاتف", phoneHint: "سيُحوّل الرقم تلقائياً إلى الصيغة الدولية +964 عند الإرسال",
+    changePhone: "تغيير رقم الهاتف", working: "جارٍ المتابعة...", sendCode: "إرسال رمز التحقق",
+    verifyEnter: "تأكيد الرمز والدخول", resend: "إعادة إرسال الرمز", resendIn: (seconds: number) => `إعادة الإرسال بعد ${seconds} ثانية`,
+    adminTitle: "دخول الإدارة", adminDescription: "هذه الواجهة مخصصة لحسابات الإدارة المصرّح بها فقط.",
+    email: "البريد الإلكتروني", password: "كلمة المرور", adminButton: "دخول لوحة الإدارة", cancel: "إلغاء",
+  };
 
   useEffect(() => () => {
     if (tapTimer.current) clearTimeout(tapTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (step !== "otp" || resendSeconds <= 0) return;
+    const timer = setTimeout(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [step, resendSeconds]);
 
   function handleLogoTap() {
     if (APP_VARIANT !== "customer") return;
@@ -66,6 +103,7 @@ export default function AuthScreen() {
       if (error) throw error;
       setPhoneInput(normalized);
       setStep("otp");
+      setResendSeconds(30);
       Alert.alert("تم إرسال الرمز", "أرسلنا رمز التحقق إلى رقم هاتفك.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "تعذّر إرسال رمز التحقق.";
@@ -172,18 +210,26 @@ export default function AuthScreen() {
             </Pressable>
             <Text style={styles.brandName}>{companyName}</Text>
             <Text style={styles.brandCaption}>{welcomeMessage}</Text>
+            <View style={{ flexDirection: "row", justifyContent: "center", gap: 10, marginTop: 14 }}>
+              {([{ key: "ar", label: "العربية" }, { key: "ku", label: "کوردی" }, { key: "en", label: "English" }] as const).map((item) => (
+                <Pressable key={item.key} onPress={() => { void setLanguage(item.key); }} accessibilityRole="button" accessibilityState={{ selected: language === item.key }} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: language === item.key ? palette.brand : palette.line, backgroundColor: language === item.key ? palette.brandSoft : palette.surface }}>
+                  <Text style={{ color: palette.ink, fontSize: 12, fontWeight: "800" }}>{item.label}{language === item.key ? " ✓" : ""}</Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
 
           <View style={styles.form}>
-            <Text style={styles.heading}>{step === "phone" ? "تسجيل الدخول برقم الهاتف" : "تأكيد رقم الهاتف"}</Text>
+            <Text style={styles.heading}>{step === "phone" ? copy.phoneTitle : copy.otpTitle}</Text>
             <Text style={styles.description}>{step === "phone"
-              ? "أدخل رقمك وسنرسل لك رمز تحقق برسالة نصية."
-              : "أدخل رمز التحقق الذي وصل برسالة نصية إلى رقمك."}</Text>
+              ? copy.phoneDescription
+              : copy.otpDescription}</Text>
 
             {step === "phone" ? (
               <View style={styles.field}>
-                <Text style={styles.fieldLabel}>رقم الهاتف</Text>
+                <Text style={styles.fieldLabel}>{copy.phone}</Text>
                 <View style={styles.inputWrap}>
+                  <View style={styles.countryPrefix}><Text style={styles.countryFlag}>🇮🇶</Text><Text style={styles.countryCode}>+964</Text></View>
                   <RealInput
                     value={phoneInput}
                     onChangeText={(value) => setPhoneInput(toEnglishDigits(value))}
@@ -195,16 +241,16 @@ export default function AuthScreen() {
                     style={styles.input}
                   />
                 </View>
-                <Text style={styles.hint}>سيُحوّل الرقم تلقائياً إلى الصيغة الدولية ‎+964 عند الإرسال</Text>
+                <Text style={styles.hint}>{copy.phoneHint}</Text>
               </View>
             ) : (
               <>
                 <View style={styles.field}>
-                  <Text style={styles.fieldLabel}>رقم الهاتف</Text>
+                  <Text style={styles.fieldLabel}>{copy.phone}</Text>
                   <Text style={styles.phoneValue}>{normalizePhone(phoneInput)}</Text>
                 </View>
                 <View style={styles.field}>
-                  <Text style={styles.fieldLabel}>رمز التحقق</Text>
+                  <Text style={styles.fieldLabel}>{copy.otpLabel}</Text>
                   <RealInput
                     value={otp}
                     onChangeText={(value) => setOtp(toEnglishDigits(value).replace(/\D/g, "").slice(0, 6))}
@@ -217,20 +263,20 @@ export default function AuthScreen() {
                   />
                 </View>
                 <Pressable onPress={() => { setStep("phone"); setOtp(""); }} style={styles.textAction}>
-                  <Text style={styles.textActionLabel}>تغيير رقم الهاتف</Text>
+                  <Text style={styles.textActionLabel}>{copy.changePhone}</Text>
                 </Pressable>
               </>
             )}
 
             <Button
-              title={busy ? "جارٍ المتابعة..." : step === "phone" ? "إرسال رمز التحقق" : "تأكيد الرمز والدخول"}
+              title={busy ? copy.working : step === "phone" ? copy.sendCode : copy.verifyEnter}
               onPress={step === "phone" ? sendOtp : verifyOtp}
               loading={busy}
               style={styles.submit}
             />
             {step === "otp" ? (
-              <Pressable onPress={sendOtp} disabled={busy} style={styles.resend}>
-                <Text style={styles.textActionLabel}>إعادة إرسال الرمز</Text>
+              <Pressable onPress={sendOtp} disabled={busy || resendSeconds > 0} style={styles.resend}>
+                <Text style={[styles.textActionLabel, resendSeconds > 0 && { opacity: 0.55 }]}>{resendSeconds > 0 ? copy.resendIn(resendSeconds) : copy.resend}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -241,13 +287,13 @@ export default function AuthScreen() {
         <Modal visible={adminVisible} transparent animationType="fade" onRequestClose={() => setAdminVisible(false)}>
           <View style={styles.modalBackdrop}>
             <View style={styles.adminCard}>
-              <Text style={styles.adminTitle}>دخول الإدارة</Text>
-              <Text style={styles.adminDescription}>هذه الواجهة مخصصة لحسابات الإدارة المصرّح بها فقط.</Text>
-              <RealInput value={adminEmail} onChangeText={setAdminEmail} placeholder="البريد الإلكتروني" keyboardType="email-address" autoCapitalize="none" autoComplete="email" style={styles.input} />
-              <RealInput value={adminPassword} onChangeText={setAdminPassword} placeholder="كلمة المرور" secureTextEntry autoCapitalize="none" style={styles.adminPassword} />
-              <Button title="دخول لوحة الإدارة" onPress={signInAdmin} loading={adminBusy} style={styles.submit} />
+              <Text style={styles.adminTitle}>{copy.adminTitle}</Text>
+              <Text style={styles.adminDescription}>{copy.adminDescription}</Text>
+              <RealInput value={adminEmail} onChangeText={setAdminEmail} placeholder={copy.email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" style={styles.input} />
+              <RealInput value={adminPassword} onChangeText={setAdminPassword} placeholder={copy.password} secureTextEntry autoCapitalize="none" style={styles.adminPassword} />
+              <Button title={copy.adminButton} onPress={signInAdmin} loading={adminBusy} style={styles.submit} />
               <Pressable onPress={() => { setAdminVisible(false); setAdminPassword(""); }} style={styles.cancelAdmin}>
-                <Text style={styles.textActionLabel}>إلغاء</Text>
+                <Text style={styles.textActionLabel}>{copy.cancel}</Text>
               </Pressable>
             </View>
           </View>
@@ -272,8 +318,11 @@ const styles = StyleSheet.create({
   description: { color: palette.muted, fontSize: 13, fontWeight: "600", lineHeight: 23, textAlign: "center", marginBottom: 24 },
   field: { marginBottom: 18 },
   fieldLabel: { color: palette.ink, fontSize: 14, fontWeight: "800", marginBottom: 10 },
-  inputWrap: { position: "relative", justifyContent: "center" },
-  input: { minHeight: 62, borderRadius: 12, paddingHorizontal: 16, textAlign: "left", fontSize: 17, borderColor: palette.line, backgroundColor: palette.surfaceSoft },
+  inputWrap: { position: "relative", flexDirection: "row", alignItems: "center", gap: 8 },
+  countryPrefix: { minHeight: 62, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5 },
+  countryFlag: { fontSize: 18 },
+  countryCode: { color: palette.ink, fontSize: 14, fontWeight: "900" },
+  input: { flex: 1, minHeight: 62, borderRadius: 12, paddingHorizontal: 16, textAlign: "left", fontSize: 17, borderColor: palette.line, backgroundColor: palette.surfaceSoft },
   otpInput: { minHeight: 62, borderRadius: 12, paddingHorizontal: 16, textAlign: "center", fontSize: 22, letterSpacing: 10, fontWeight: "900", borderColor: palette.line, backgroundColor: palette.surfaceSoft },
   phoneValue: { color: palette.ink, fontSize: 17, fontWeight: "800", textAlign: "center", paddingVertical: 14, backgroundColor: palette.surfaceSoft, borderRadius: 12 },
   hint: { color: palette.muted, fontSize: 11, fontWeight: "600", marginTop: 8, lineHeight: 18 },
