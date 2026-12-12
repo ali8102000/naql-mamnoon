@@ -1,4 +1,4 @@
-name: Build Android Play AAB
+name: Mamnoon Naql Android production AAB
 
 on:
   push:
