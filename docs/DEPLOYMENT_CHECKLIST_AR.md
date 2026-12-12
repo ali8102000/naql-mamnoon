@@ -7,12 +7,12 @@
 - اسم المنتج والواجهات: **ممنون (Mamnoon)**.
 - تطبيق الويب: TanStack Start في جذر المستودع.
 - تطبيق Android: Expo Router داخل `expo-app/`.
-- معرّف حزمة Android: `com.mamnoon.app`.
-- اسم العرض: `ممنون`.
-- Expo slug الحالي `kfw` محفوظ كما هو لتجنب كسر هوية مشروع EAS الحالية؛ لا تغيّره دون ترحيل رسمي.
+- معرّف حزمة Android: `com.mamnoon.naql`.
+- اسم العرض: **ناقل ممنون**.
+- Expo slug الحالي: `nal-mamnoon`.
 - مشروع Supabase الإنتاجي: `enteiolvirenbhkyskgb`.
 - ملف `supabase/config.toml` مضبوط على مشروع الإنتاج نفسه.
-- مشروع EAS: `a6c763c4-3a5c-4725-b370-81967e3c0aab`.
+- مشروع EAS: `7fb63d6a-9a6a-4039-bf22-d087535c8ab0`.
 - استضافة الويب: Vercel للواجهة فقط؛ لا توجد حاجة إلى منصة بناء/خلفية أخرى.
 
 ## 2. متغيرات البيئة

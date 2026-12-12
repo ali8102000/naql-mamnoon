@@ -2,9 +2,9 @@
 set -euo pipefail
 
 PKG="com.mamnoon.naql"
-LOG="/tmp/mamnoon-navigation-log.txt"
-UI="/tmp/mamnoon-window.xml"
-REMOTE_UI="/data/local/tmp/mamnoon-window.xml"
+LOG="/tmp/naql-mamnoon-navigation-log.txt"
+UI="/tmp/naql-mamnoon-window.xml"
+REMOTE_UI="/data/local/tmp/naql-mamnoon-window.xml"
 
 dump_ui() {
   # Android 15 restricts pulling files directly from shared storage on some

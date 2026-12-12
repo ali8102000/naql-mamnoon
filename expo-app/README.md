@@ -5,9 +5,10 @@ This folder contains the Expo Router Android/iOS app in the `naql-mamnoon` repos
 ## App identity
 
 - Expo name: ناقل ممنون
-- Expo slug: `nal-mamnoon` (keep unchanged; linked to the existing EAS project)
-- Android package: `com.mamnoon.naql` (keep stable for existing installations)
-- Deep-link scheme: `naql-mamnoon` (keep stable for existing authentication callbacks)
+- Expo slug: `nal-mamnoon`
+- Android package: `com.mamnoon.naql`
+- Deep-link scheme: `naql-mamnoon`
+- App variant: `large_driver`
 - EAS project ID: `7fb63d6a-9a6a-4039-bf22-d087535c8ab0`
 
 Keep the EAS project ID in `app.json`, `app.config.ts`, and the Android build workflow aligned. The root `eas.json` is a compatibility copy; the actual mobile build runs from this directory.
