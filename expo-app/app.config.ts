@@ -57,8 +57,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-secure-store",
       ["expo-build-properties", { android: { compileSdkVersion: 36, targetSdkVersion: 36 } }],
     ],
-    name: config.name ?? "ممنون",
-    slug: config.slug ?? "kfw",
+    name: config.name ?? "ناقل ممنون",
+    slug: config.slug ?? "naql-mamnoon",
     ios: {
       ...config.ios,
       ...(mapsKey
