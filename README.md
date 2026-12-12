@@ -42,7 +42,7 @@ bun run build
 
 ```bash
 cd expo-app
-bun install --frozen-lockfile
+yarn install --frozen-lockfile
 bunx expo start
 ```
 
