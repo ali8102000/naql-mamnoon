@@ -130,6 +130,13 @@ jobs:
           set -euo pipefail
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           test -s "$ANDROID_KEYSTORE_PATH"
+          ACTUAL_CERT_SHA256="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(/:/,"",$2); print toupper($2); exit}')"
+          EXPECTED_CERT_SHA256="A1EC0B33D56074B84961E7DEFAEDC86C137887F79E27F1B0DD6F84EA43358731"
+          if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Upload certificate mismatch for naql. Expected A1EC0B33D56074B84961E7DEFAEDC86C137887F79E27F1B0DD6F84EA43358731, got $ACTUAL_CERT_SHA256"
+            exit 1
+          fi
+          echo "Approved Play upload certificate fingerprint verified for naql."
           python3 - <<'PY'
           from pathlib import Path
           import os
