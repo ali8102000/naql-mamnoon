@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   generate-upload-key:
-    name: Generate naql upload JKS and certificate
+    name: Generate naql upload JKS, Base64 and certificate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,41 +26,76 @@ jobs:
             exit 1
           fi
 
-      - name: Generate naql upload keystore and public certificate
+      - name: Generate keystore, public certificate, Base64 and audit report
         env:
           KEY_PASSWORD: ${{ secrets.NAQL_NEW_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          JKS="mamnoon-naql-new-upload.jks"
+          PEM="mamnoon-naql-new-upload.pem"
+          DETAILS="naql-upload-key-details.txt"
+          B64="mamnoon-naql-new-upload.base64.txt"
+          ALIAS="mamnoon-naql-upload"
+
           keytool -genkeypair -v \
-            -keystore mamnoon-naql-new-upload.jks \
+            -keystore "$JKS" \
             -storetype JKS \
             -storepass "$KEY_PASSWORD" \
             -keypass "$KEY_PASSWORD" \
-            -alias mamnoon-naql-upload \
+            -alias "$ALIAS" \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Mamnoon Naql, OU=Release, O=Mamnoon, L=Diwaniyah, ST=Iraq, C=IQ"
-          keytool -exportcert -rfc \
-            -keystore mamnoon-naql-new-upload.jks \
-            -storetype JKS \
-            -storepass "$KEY_PASSWORD" \
-            -alias mamnoon-naql-upload \
-            -file mamnoon-naql-new-upload.pem
-          keytool -list -v \
-            -keystore mamnoon-naql-new-upload.jks \
-            -storetype JKS \
-            -storepass "$KEY_PASSWORD" \
-            -alias mamnoon-naql-upload > naql-upload-key-details.txt
-          keytool -printcert -file mamnoon-naql-new-upload.pem >> naql-upload-key-details.txt
-          echo "Generated JKS and matching public PEM certificate."
-          grep -A1 "SHA256:" naql-upload-key-details.txt || true
 
-      - name: Upload key files
+          keytool -exportcert -rfc \
+            -keystore "$JKS" \
+            -storetype JKS \
+            -storepass "$KEY_PASSWORD" \
+            -alias "$ALIAS" \
+            -file "$PEM"
+
+          keytool -list -v \
+            -keystore "$JKS" \
+            -storetype JKS \
+            -storepass "$KEY_PASSWORD" \
+            -alias "$ALIAS" > "$DETAILS"
+          keytool -printcert -file "$PEM" >> "$DETAILS"
+
+          base64 -w 0 "$JKS" > "$B64"
+
+          {
+            echo "Mamnoon Naql Upload Key Audit"
+            echo "Package: com.mamnoon.naql"
+            echo "Keystore: $JKS"
+            echo "Certificate: $PEM"
+            echo "Base64: $B64"
+            echo "Alias: $ALIAS"
+            echo "Password storage: GitHub Actions secret NAQL_NEW_UPLOAD_KEY_PASSWORD (password is intentionally not printed or bundled)."
+            echo "Generated UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "Validity: 10000 days from generation"
+            echo
+            echo "SHA-256 / SHA-1 and certificate validity details:"
+            keytool -printcert -file "$PEM"
+            echo
+            echo "Keystore entry verification:"
+            keytool -list -v -keystore "$JKS" -storetype JKS -storepass "$KEY_PASSWORD" -alias "$ALIAS"
+          } > "mamnoon-naql-audit-report.txt"
+
+          # Ensure the exported PEM matches the certificate stored in this JKS.
+          keytool -exportcert -keystore "$JKS" -storetype JKS -storepass "$KEY_PASSWORD" -alias "$ALIAS" -file exported.der
+          openssl x509 -in "$PEM" -outform DER -out exported-pem.der
+          cmp exported.der exported-pem.der
+          rm -f exported.der exported-pem.der
+          echo "JKS/PEM certificate match verified."
+
+      - name: Upload private key package and audit files
         uses: actions/upload-artifact@v4
         with:
           name: mamnoon-naql-new-upload-key
           path: |
             mamnoon-naql-new-upload.jks
             mamnoon-naql-new-upload.pem
+            mamnoon-naql-new-upload.base64.txt
             naql-upload-key-details.txt
+            mamnoon-naql-audit-report.txt
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 90
