@@ -57,11 +57,12 @@ export async function respondToTripChangeProposal(
   decision: TripChangeDecision,
   reason?: string,
 ): Promise<void> {
-  const { error } = await (supabase as any).rpc("respond_trip_change_proposal", {
+  const { data, error } = await (supabase as any).rpc("respond_trip_change_proposal", {
     _proposal_id: proposalId,
     _decision: decision,
     _reason: reason ?? null,
   });
   if (error) throw error;
+  if (data !== true) throw new Error("انتهت صلاحية طلب التعديل أو لم يعد متاحاً.");
   if (decision === "approved") await finalizeApprovedTripChange(proposalId);
 }
