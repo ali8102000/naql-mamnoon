@@ -63,5 +63,6 @@ export async function respondToTripChangeProposal(
     _reason: reason ?? null,
   });
   if (error) throw error;
+  if (data !== true) throw new Error("انتهت صلاحية طلب التعديل أو لم يعد متاحاً.");
   if (decision === "approved") await finalizeApprovedTripChange(proposalId);
 }
