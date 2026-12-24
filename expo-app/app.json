@@ -2,16 +2,11 @@
   "expo": {
     "name": "ناقل ممنون",
     "slug": "nal-mamnoon",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/app-icon-original.png",
     "scheme": "naql-mamnoon",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "resizeMode": "cover",
-      "backgroundColor": "#0800ff"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mamnoon.naql",
@@ -20,7 +15,9 @@
         "NSLocationWhenInUseUsageDescription": "نحتاج موقعك لعرض الخدمات القريبة وتتبع الرحلات",
         "NSCameraUsageDescription": "نحتاج الكاميرا لالتقاط صور الملف الشخصي",
         "NSPhotoLibraryUsageDescription": "نحتاج معرض الصور لاختيار صورة الملف الشخصي",
-        "UIBackgroundModes": ["location"]
+        "UIBackgroundModes": [
+          "location"
+        ]
       }
     },
     "android": {
@@ -42,7 +39,7 @@
         "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.VIBRATE"
       ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "bundler": "metro",
@@ -51,16 +48,33 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
-      ["expo-location", {
-        "locationAlwaysAndWhenInUsePermission": "نحتاج موقعك لعرض الخدمات القريبة وتتبع الرحلات",
-        "isAndroidBackgroundLocationEnabled": true,
-        "isAndroidForegroundServiceEnabled": true
-      }]
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "نحتاج موقعك لعرض الخدمات القريبة وتتبع الرحلات",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0800ff",
+          "resizeMode": "cover"
+        }
+      ]
     ],
     "extra": {
       "appVariant": "large_driver",
-      "eas": { "projectId": "7fb63d6a-9a6a-4039-bf22-d087535c8ab0" }
+      "eas": {
+        "projectId": "7fb63d6a-9a6a-4039-bf22-d087535c8ab0"
+      }
     },
-    "runtimeVersion": { "policy": "appVersion" }
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "experiments": {
+      "autolinkingModuleResolution": true
+    }
   }
 }
