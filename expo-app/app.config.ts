@@ -57,7 +57,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-secure-store",
       "expo-status-bar",
       "expo-image",
-      ["expo-build-properties", { android: { compileSdkVersion: 36, targetSdkVersion: 36 } }],
+      ["expo-build-properties", { android: { compileSdkVersion: 37, targetSdkVersion: 36, buildToolsVersion: "37.0.0" } }],
     ],
     name: config.name ?? "ناقل ممنون",
     slug: config.slug ?? "naql-mamnoon",
