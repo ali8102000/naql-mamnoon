@@ -923,12 +923,23 @@ function ProviderHome({ type, largeDriverMode = false }: { type: "taxi" | "servi
     } finally { setAvailabilitySaving(false); }
   }
 
+  function getMinimumOfferPrice(request: any) {
+    const budget = Number(request?.customer_price ?? request?.price_estimate ?? 0);
+    return Math.max(15000, Math.ceil(Math.max(0, budget) / 5000) * 5000);
+  }
+
   async function sendLargeOffer(id: string) {
-    const price = Number((largeOfferPrices[id] ?? "").replace(/[^0-9]/g, ""));
-    if (!Number.isSafeInteger(price) || price < 250 || price % 250 !== 0) { toast.error("اكتب سعراً صحيحاً لا يقل عن 250 ديناراً ومن مضاعفات 250"); return; }
+    const request = requests.find((item) => item.id === id);
+    const priceText = largeOfferPrices[id] ?? String(request?.my_offer?.proposed_price ?? "");
+    const price = Number(priceText.replace(/[^0-9]/g, ""));
+    const minimum = getMinimumOfferPrice(request);
+    if (!Number.isSafeInteger(price) || price < minimum || price > 500000 || price % 5000 !== 0) {
+      toast.error("العرض لازم يكون بين 15,000 و500,000 دينار، بمضاعفات 5,000، ولا يقل عن ميزانية الطلب.");
+      return;
+    }
     setOfferBusy(id);
     try {
-      const { error } = await (supabase as any).rpc("submit_large_vehicle_offer", { _request_id: id, _price: price, _message: largeOfferMessages[id] ?? null });
+      const { error } = await (supabase as any).rpc("submit_large_vehicle_offer", { _request_id: id, _price: price, _message: largeOfferMessages[id] ?? request?.my_offer?.offer_message ?? null });
       if (error) throw error;
       toast.success("تم إرسال عرض السعر للزبون");
       setLargeOfferPrices((current) => ({ ...current, [id]: String(price) }));
@@ -1091,9 +1102,11 @@ function ProviderHome({ type, largeDriverMode = false }: { type: "taxi" | "servi
                   )}
                   {largeDriverMode && (
                     <div className="mt-3 space-y-2">
+                      <div className="text-[11px] font-bold text-orange-700">أقل عرض: {getMinimumOfferPrice(r).toLocaleString("ar-IQ")} د.ع · الزيادة 5,000 د.ع · الحد الأعلى 500,000</div>
                       <input value={largeOfferPrices[r.id] ?? (r.my_offer?.proposed_price ? String(r.my_offer.proposed_price) : "")}
                         onChange={(e) => setLargeOfferPrices((current) => ({ ...current, [r.id]: e.target.value.replace(/[^0-9]/g, "") }))}
-                        inputMode="numeric" placeholder="عرض سعرك بالدينار" className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm" />
+                        onBlur={(e) => { const entered = Number(e.currentTarget.value.replace(/[^0-9]/g, "")); if (Number.isSafeInteger(entered) && entered > 0) setLargeOfferPrices((current) => ({ ...current, [r.id]: String(Math.max(getMinimumOfferPrice(r), Math.ceil(entered / 5000) * 5000)) })); }}
+                        inputMode="numeric" maxLength={6} placeholder="15,000–500,000 د.ع" className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm" />
                       <input value={largeOfferMessages[r.id] ?? r.my_offer?.offer_message ?? ""}
                         onChange={(e) => setLargeOfferMessages((current) => ({ ...current, [r.id]: e.target.value }))}
                         placeholder="ملاحظة للزبون (اختياري)" className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm" />
